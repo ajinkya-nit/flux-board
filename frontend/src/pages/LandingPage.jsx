@@ -1,0 +1,32 @@
+import React from "react";
+import LandingNavbar from "../components/LandingNavbar.jsx";
+import { NoteBoard } from "../components/NoteBoard.jsx";
+
+function LandingPage() {
+  return (
+    <div className="min-h-screen">
+      <LandingNavbar />
+      <div className="bg-blue-100 flex flex-col items-center">
+        <div className="bg-blue-100 text-center h-[80vh] w-full flex flex-col justify-center items-center">
+          <h1 className="text-7xl font-bold">Think outside the box.</h1>
+          <h1 className="text-8xl font-bold text-blue-800 mt-2">
+            Work on the Canvas.
+          </h1>
+          <div className="inline-flex items-center gap-4 m-15">
+            <button className="bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white px-6 py-2 rounded-md transition-all duration-300 inter-variable  text-[18px]">
+              Start your first board
+            </button>
+            <button className="inter-variable  px-4 pl-5 py-2 text-[20px]">
+              View Templates
+            </button>
+          </div>
+        </div>
+        <div className="w-full max-w-6xl px-6 py-12 overflow-hidden">
+          <NoteBoard/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default LandingPage;
