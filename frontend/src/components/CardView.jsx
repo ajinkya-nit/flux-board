@@ -1,0 +1,32 @@
+import React from "react";
+
+function CardView() {
+    const image = "https://images.pexels.com/photos/36552433/pexels-photo-36552433.jpeg";
+    const title = "Project Alpha";
+    const updated = "Last edited 2 hours ago";
+  return (
+    <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm hover:shadow-md transition cursor-pointer flex-1 min-w-0" style={{flex: '0 1 calc(33.333% - 11px)'}}>
+
+      <div className="relative">
+        <img
+          src={image}
+          alt={title}
+          className="w-full h-32 object-cover rounded-lg"
+        />
+      </div>
+
+      <div className="mt-3">
+        {/* Title + menu */}
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-medium text-gray-900">{title}</h3>
+
+          
+        </div>
+
+        <p className="text-xs text-gray-500 mt-1">{updated}</p>
+      </div>
+    </div>
+  );
+}
+
+export default CardView;

@@ -1,20 +1,25 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
-import LandingPage from './pages/LandingPage.jsx'
+import { Routes, Route } from "react-router-dom";
+import "./App.css";
+import LandingPage from "./pages/LandingPage.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+import Workspace from "./pages/dashboard-pages/Workspace.jsx";
+import Recents from "./pages/dashboard-pages/Recents.jsx";
+import Archived from "./pages/dashboard-pages/Archived.jsx";
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <div className="App">
-        <LandingPage />
-      </div>
-      
-    </>
-  )
+    <div className="App">
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/dashboard" element={<Dashboard />}>
+          <Route index element={<Workspace />} />
+          <Route path="workspace" element={<Workspace />} />
+          <Route path="recents" element={<Recents />} />
+          <Route path="archived" element={<Archived />} />
+        </Route>
+      </Routes>
+    </div>
+  );
 }
 
-export default App
+export default App;
