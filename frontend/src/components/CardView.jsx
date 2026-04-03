@@ -1,11 +1,15 @@
 import React from "react";
 
-function CardView() {
+function CardView({ onOpen }) {
     const image = "https://images.pexels.com/photos/36552433/pexels-photo-36552433.jpeg";
     const title = "Project Alpha";
     const updated = "Last edited 2 hours ago";
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm hover:shadow-md transition cursor-pointer flex-1 min-w-0" style={{flex: '0 1 calc(33.333% - 11px)'}}>
+    <div
+      className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm hover:shadow-md transition cursor-pointer flex-1 min-w-0"
+      style={{flex: '0 1 calc(33.333% - 11px)'}}
+      onClick={onOpen}
+    >
 
       <div className="relative">
         <img

@@ -19,7 +19,8 @@ function App() {
           <Route path="recents" element={<Recents />} />
           <Route path="archived" element={<Archived />} />
         </Route>
-        <Route path="/canvas" element={<ReactFlowProvider><CanvasPage /></ReactFlowProvider>} />
+        <Route path="/dashboard/canvas/new" element={<ReactFlowProvider><CanvasPage /></ReactFlowProvider>} />
+        <Route path="/dashboard/canvas/:canvasId" element={<ReactFlowProvider><CanvasPage /></ReactFlowProvider>} />
       </Routes>
     </div>
   );

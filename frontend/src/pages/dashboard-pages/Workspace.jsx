@@ -3,11 +3,13 @@ import { MdKeyboardArrowDown } from "react-icons/md";
 import { TiPlus } from "react-icons/ti";
 import { CiGrid41 } from "react-icons/ci";
 import { CiBoxList } from "react-icons/ci";
+import { useNavigate } from "react-router-dom";
 import CardView from "../../components/CardView.jsx";
 import BrowseTemplateCard from "../../components/BrowseTemplateCard.jsx";
 
 
 function Workspace() {
+  const navigate = useNavigate();
   return (
     <div className="p-6 border-t border-gray-200 shadow h-full">
       <div className="flex justify-between items-center">
@@ -17,7 +19,10 @@ function Workspace() {
             Design, ideate, and collaborate in your infinite spatial workspace.
           </p>
         </div>
-        <button className="bg-black text-white px-4 py-2 rounded mt-4 hover:bg-gray-900 mr-4 flex items-center gap-2 cursor-pointer">
+        <button
+          className="bg-black text-white px-4 py-2 rounded mt-4 hover:bg-gray-900 mr-4 flex items-center gap-2 cursor-pointer"
+          onClick={() => navigate("/dashboard/canvas/new")}
+        >
           <TiPlus size={22} />
           New Canvas
         </button>
@@ -38,11 +43,11 @@ function Workspace() {
         </div>
       </div>
       <div className="flex gap-4 mx-4 flex-wrap">
-      <CardView />
-      <CardView />
-      <CardView />
-      <CardView />
-      <CardView />
+      <CardView onOpen={() => navigate("/dashboard/canvas/project-alpha")} />
+      <CardView onOpen={() => navigate("/dashboard/canvas/design-board")} />
+      <CardView onOpen={() => navigate("/dashboard/canvas/sprint-plan")} />
+      <CardView onOpen={() => navigate("/dashboard/canvas/user-flow")} />
+      <CardView onOpen={() => navigate("/dashboard/canvas/brainstorm")} />
       <BrowseTemplateCard />
       </div>
     </div>
