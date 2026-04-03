@@ -1,5 +1,6 @@
 import React from "react";
 import { MdKeyboardArrowDown } from "react-icons/md";
+import { TiPlus } from "react-icons/ti";
 import { CiGrid41 } from "react-icons/ci";
 import { CiBoxList } from "react-icons/ci";
 import CardView from "../../components/CardView.jsx";
@@ -16,7 +17,8 @@ function Workspace() {
             Design, ideate, and collaborate in your infinite spatial workspace.
           </p>
         </div>
-        <button className="bg-black text-white px-4 py-2 rounded mt-4 hover:bg-gray-900 mr-4">
+        <button className="bg-black text-white px-4 py-2 rounded mt-4 hover:bg-gray-900 mr-4 flex items-center gap-2 cursor-pointer">
+          <TiPlus size={22} />
           New Canvas
         </button>
       </div>

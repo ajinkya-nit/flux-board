@@ -1,10 +1,12 @@
 import { Routes, Route } from "react-router-dom";
+import { ReactFlowProvider } from "@xyflow/react";
 import "./App.css";
 import LandingPage from "./pages/LandingPage.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Workspace from "./pages/dashboard-pages/Workspace.jsx";
 import Recents from "./pages/dashboard-pages/Recents.jsx";
 import Archived from "./pages/dashboard-pages/Archived.jsx";
+import CanvasPage from "./pages/CanvasPage.jsx";
 
 function App() {
   return (
@@ -17,6 +19,7 @@ function App() {
           <Route path="recents" element={<Recents />} />
           <Route path="archived" element={<Archived />} />
         </Route>
+        <Route path="/canvas" element={<ReactFlowProvider><CanvasPage /></ReactFlowProvider>} />
       </Routes>
     </div>
   );
