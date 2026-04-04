@@ -1,6 +1,4 @@
 import mongoose, { Schema } from "mongoose";
-import jwt from "jsonwebtoken";
-import bcrypt from "bcrypt";
 import { nanoid } from "nanoid";
 
 const userSchema = new Schema(

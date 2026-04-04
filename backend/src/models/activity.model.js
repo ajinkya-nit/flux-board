@@ -31,8 +31,7 @@ const activitySchema = new Schema(
       required: true,
     },
 
-    //* What action did they perform?
-    //* Options:
+
     //* - created_board: New canvas made
     //* - added_node: New sticky note created
     //* - deleted_node: Sticky note removed

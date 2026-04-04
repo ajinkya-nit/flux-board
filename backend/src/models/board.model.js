@@ -105,10 +105,6 @@ const boardSchema = new Schema(
       trim: true,
       index: true,
     },
-    description: {
-      type: String,
-      trim: true,
-    },
     owner: {
       type: Schema.Types.ObjectId,
       ref: "User",

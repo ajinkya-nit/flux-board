@@ -1,5 +1,5 @@
 import { Server } from 'socket.io';
-import User from '../models/user.model.js';
+import { User } from '../models/user.model.js';
 
 export const setupSocketIO = (server) => {
   const io = new Server(server, {
@@ -23,7 +23,7 @@ export const setupSocketIO = (server) => {
       const user = await User.findOne({ clerkId });
       const userData = user ? {
         userId: user._id,
-        username: user.username,
+        fullName: user.fullName,
         avatar: user.avatar,
         socketId: socket.id
       } : {

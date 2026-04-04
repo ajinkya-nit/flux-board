@@ -2,12 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { clerkMiddleware } from '@clerk/express';
 import ApiError from './utils/ApiError.js';
-
-//* Import route files (uncomment when created)
-// import userRoutes from './routes/user.routes.js';
-// import boardRoutes from './routes/board.routes.js';
-// import collaborationRoutes from './routes/collaboration.routes.js';
-// import activityRoutes from './routes/activity.routes.js';
+import { userRoutes, boardRoutes, collaborationRoutes, activityRoutes } from './routes/index.js';
 
 const app = express();
 
@@ -28,22 +23,38 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'Server is running ✅' });
 });
 
-//* Mount routes (uncomment when route files are ready)
-// app.use('/api/users', userRoutes);
-// app.use('/api/boards', boardRoutes);
-// app.use('/api/collaboration', collaborationRoutes);
-// app.use('/api/activity', activityRoutes);
+//* ROUTES
+app.use('/api/users', userRoutes);
+app.use('/api/boards', boardRoutes);
+app.use('/api/collaboration', collaborationRoutes);
+app.use('/api/activity', activityRoutes);
 
 
-//ERROR HANDLING
+//* ERROR HANDLING
 //* Catch all unmatched routes
 app.use((req, res, next) => {
-    throw new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`);
+  const error = new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`);
+  next(error);
 });
 
 //* Global error handler
 app.use((err, req, res, next) => {
-  throw new ApiError(err.statusCode || 500, err.message || 'Internal Server Error');
+  let error = err;
+
+  if (!(error instanceof ApiError)) {
+    const statusCode = error.statusCode || error.status || 500;
+    const message = error.message || 'Internal server error';
+    error = new ApiError(statusCode, message);
+  }
+
+  console.error('Error:', error);
+
+  res.status(error.statusCode).json({
+    success: error.success,
+    message: error.message,
+    errors: error.errors,
+    ...(process.env.NODE_ENV === 'development' && { stack: error.stack })
+  });
 });
 
 export default app;
