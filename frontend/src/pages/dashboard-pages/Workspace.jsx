@@ -7,7 +7,6 @@ import { useNavigate } from "react-router-dom";
 import CardView from "../../components/CardView.jsx";
 import BrowseTemplateCard from "../../components/BrowseTemplateCard.jsx";
 
-
 function Workspace() {
   const navigate = useNavigate();
   return (
@@ -27,28 +26,30 @@ function Workspace() {
           New Canvas
         </button>
       </div>
-      <div className="flex justify-end gap-3 mr-4 mt-4 mb-5">
-        <div className="flex items-center gap-2 px-3 py-1.5 border rounded-lg bg-white text-sm text-gray-600 shadow-sm cursor-pointer hover:bg-gray-50 transition">
-          <span className="text-gray-500">Sort by:</span>
-          <span className="font-medium text-gray-800">Recently Edited</span>
-          <MdKeyboardArrowDown size={16} />
-        </div>
-        <div className="flex items-center border rounded-lg overflow-hidden shadow-sm">
-          <button className="p-2 bg-gray-100">
-            <CiGrid41 size={16}/>
-          </button>
-          <button className="p-2 hover:bg-gray-100 transition">
-            <CiBoxList size={16} />
-          </button>
+      <div className="flex justify-end gap-3 mx-4 mt-4 mb-5">
+        <div className="flex gap-3">
+          <div className="flex items-center gap-2 px-3 py-1.5 border rounded-lg bg-white text-sm text-gray-600 shadow-sm cursor-pointer hover:bg-gray-50 transition">
+            <span className="text-gray-500">Sort by:</span>
+            <span className="font-medium text-gray-800">Recently Edited</span>
+            <MdKeyboardArrowDown size={16} />
+          </div>
+          <div className="flex items-center border rounded-lg overflow-hidden shadow-sm">
+            <button className="p-2 bg-gray-100">
+              <CiGrid41 size={16} />
+            </button>
+            <button className="p-2 hover:bg-gray-100 transition">
+              <CiBoxList size={16} />
+            </button>
+          </div>
         </div>
       </div>
       <div className="flex gap-4 mx-4 flex-wrap">
-      <CardView onOpen={() => navigate("/dashboard/canvas/project-alpha")} />
-      <CardView onOpen={() => navigate("/dashboard/canvas/design-board")} />
-      <CardView onOpen={() => navigate("/dashboard/canvas/sprint-plan")} />
-      <CardView onOpen={() => navigate("/dashboard/canvas/user-flow")} />
-      <CardView onOpen={() => navigate("/dashboard/canvas/brainstorm")} />
-      <BrowseTemplateCard />
+        <CardView onOpen={() => navigate("/dashboard/canvas/project-alpha")} />
+        <CardView onOpen={() => navigate("/dashboard/canvas/design-board")} />
+        <CardView onOpen={() => navigate("/dashboard/canvas/sprint-plan")} />
+        <CardView onOpen={() => navigate("/dashboard/canvas/user-flow")} />
+        <CardView onOpen={() => navigate("/dashboard/canvas/brainstorm")} />
+        <BrowseTemplateCard />
       </div>
     </div>
   );
