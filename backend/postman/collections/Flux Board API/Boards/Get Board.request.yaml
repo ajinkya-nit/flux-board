@@ -1,0 +1,28 @@
+$kind: http-request
+name: Get Board
+method: GET
+url: '{{baseUrl}}/api/boards/:boardId'
+order: 4000
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+pathVariables:
+  - key: boardId
+    value: '{{boardId}}'
+    description: MongoDB ObjectId of the board
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("Board data returned", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.have.property("title");
+        pm.expect(json.data).to.have.property("owner");
+      });

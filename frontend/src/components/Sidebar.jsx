@@ -50,6 +50,19 @@ function Sidebar() {
         <IoMdArchive   size={18} />
         Archived
       </NavLink>
+      <NavLink
+        to="/dashboard/activity"
+        className={({ isActive }) =>
+          `${base} ${
+            isActive
+              ? "bg-blue-500 text-white shadow-sm"
+              : "text-gray-500 hover:bg-gray-200"
+          }`
+        }
+      >
+        <LuLayoutDashboard size={18} />
+        Activity
+      </NavLink>
     </div>
   )
 }

@@ -1,0 +1,37 @@
+$kind: http-request
+name: Search Users
+method: GET
+url: '{{baseUrl}}/api/users/search'
+order: 3000
+headers:
+  - key: x-dev-clerk-id
+    value: '{{devClerkId}}'
+    description: Dev auth bypass - fake Clerk user ID
+  - key: x-dev-email
+    value: '{{devEmail}}'
+    description: Dev auth bypass - developer email (optional)
+  - key: x-dev-name
+    value: '{{devName}}'
+    description: Dev auth bypass - developer display name (optional)
+  - key: x-dev-avatar
+    value: '{{devAvatar}}'
+    description: Dev auth bypass - developer avatar URL (optional)
+queryParams:
+  - key: search
+    value: john
+    description: Search query string (matches fullName, case-insensitive)
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("Results array returned", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.be.an("array");
+      });

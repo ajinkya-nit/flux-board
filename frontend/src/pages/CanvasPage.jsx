@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ReactFlow, Background, Controls, MiniMap, useReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css'; 
 import { MousePointer2, Hand, StickyNote, Type, Trash2 } from 'lucide-react';
-import { useBoardStore } from '../lib/axios';
+import { useBoardStore } from '../lib/zustand.js';
 import StickyNode from '../components/StickyNote';
 import OnlineUsers from '../components/OnlineUsers';
 import { UserButton } from '@clerk/react';
 import { PiNotePencil } from "react-icons/pi";
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAuthenticatedApi } from '../hooks/useAuthenticatedApi.js';
+import html2canvas from 'html2canvas';
 
 const COLORS = [
   { name: 'Yellow', hex: '#fef08a' }, // Tailwind yellow-200
@@ -25,6 +28,14 @@ const FONTS = [
 ];
 
 export default function CanvasPage() {
+  const { canvasId } = useParams();
+  const navigate = useNavigate();
+  const apiClient = useAuthenticatedApi();
+  const [showCreateModal, setShowCreateModal] = useState(canvasId === 'new');
+  const [canvasTitle, setCanvasTitle] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+  const [error, setError] = useState('');
+
   const {
     nodes,
     edges,
@@ -87,6 +98,41 @@ export default function CanvasPage() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [deleteSelectedStickyNote, selectedNodeId]);
+
+  const captureAndUploadThumbnail = async () => {
+    if (canvasId === 'new' || !canvasId) return;
+
+    try {
+      const reactFlowElement = document.querySelector('.react-flow__renderer');
+      if (!reactFlowElement) return;
+
+      const canvas = await html2canvas(reactFlowElement, {
+        backgroundColor: '#f9fafb',
+        scale: 0.5,
+        logging: false,
+      });
+
+      canvas.toBlob(async (blob) => {
+        const formData = new FormData();
+        formData.append('thumbnail', blob, 'thumbnail.png');
+
+        await apiClient.put(`/boards/${canvasId}/thumbnail`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+        console.log('Thumbnail saved successfully');
+      });
+    } catch (error) {
+      console.error('Failed to capture or upload thumbnail:', error);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      captureAndUploadThumbnail();
+    };
+  }, [canvasId, apiClient]);
 
   return (
     <div className="w-screen h-screen bg-gray-50 overflow-hidden">

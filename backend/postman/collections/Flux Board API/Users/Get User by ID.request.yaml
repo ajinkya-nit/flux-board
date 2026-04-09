@@ -1,0 +1,27 @@
+$kind: http-request
+name: Get User by ID
+method: GET
+url: '{{baseUrl}}/api/users/:userId'
+order: 4000
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+pathVariables:
+  - key: userId
+    value: '{{userId}}'
+    description: MongoDB ObjectId of the user
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("User data returned", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.have.property("_id");
+      });

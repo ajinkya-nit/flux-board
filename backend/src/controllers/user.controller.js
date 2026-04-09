@@ -1,12 +1,71 @@
 import { User } from '../models/user.model.js';
+import { clerkClient } from '@clerk/express';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
+import { getAuthContext, requireClerkId } from '../utils/auth.js';
+
+const pickFirstNonEmpty = (...values) => {
+    for (const value of values) {
+        if (typeof value === 'string' && value.trim() !== '') {
+            return value.trim();
+        }
+    }
+    return '';
+};
+
+const extractProfileFromSessionClaims = (sessionClaims = {}) => {
+    const fullNameFromParts = [sessionClaims?.given_name, sessionClaims?.family_name]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+
+    return {
+        email: pickFirstNonEmpty(
+            sessionClaims?.email,
+            sessionClaims?.email_address,
+            sessionClaims?.primary_email_address
+        ),
+        fullName: pickFirstNonEmpty(
+            sessionClaims?.name,
+            sessionClaims?.full_name,
+            fullNameFromParts,
+            sessionClaims?.preferred_username
+        ),
+        avatar: pickFirstNonEmpty(
+            sessionClaims?.picture,
+            sessionClaims?.image_url,
+            sessionClaims?.avatar_url
+        )
+    };
+};
+
+const getProfileFromClerk = async (clerkId) => {
+    try {
+        const clerkUser = await clerkClient.users.getUser(clerkId);
+
+        const primaryEmail = clerkUser?.emailAddresses?.find(
+            (emailAddress) => emailAddress.id === clerkUser.primaryEmailAddressId
+        )?.emailAddress;
+
+        const fallbackEmail = clerkUser?.emailAddresses?.[0]?.emailAddress || '';
+        const nameFromParts = [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(' ').trim();
+
+        return {
+            email: pickFirstNonEmpty(primaryEmail, fallbackEmail),
+            fullName: pickFirstNonEmpty(nameFromParts, clerkUser?.fullName, clerkUser?.username),
+            avatar: pickFirstNonEmpty(clerkUser?.imageUrl)
+        };
+    } catch {
+        return { email: '', fullName: '', avatar: '' };
+    }
+};
 
 export const createUser = asyncHandler(async (req, res) => {
     const { email, fullName } = req.body;
-    const clerkId = req.auth.userId;
-    const avatar = req.auth.sessionClaims?.picture || '';
+    const clerkId = requireClerkId(req);
+    const { sessionClaims } = getAuthContext(req);
+    const avatar = sessionClaims?.picture || '';
 
     if ([fullName, email].some(check => check?.trim() === "")) {
         throw new ApiError(400, "All fields are required.");
@@ -30,17 +89,55 @@ export const createUser = asyncHandler(async (req, res) => {
 });
 
 export const getCurrentUser = asyncHandler(async (req, res) => {
-    const clerkId = req.auth.userId;
+    const clerkId = requireClerkId(req);
+    const { sessionClaims } = getAuthContext(req);
+    const fallbackEmail = `${clerkId}@users.flux-board.local`;
+    const fallbackName = 'Flux Board User';
 
     let user = await User.findOne({ clerkId });
+
+    const claimsProfile = extractProfileFromSessionClaims(sessionClaims);
+    const shouldFetchFromClerk =
+        !claimsProfile.email ||
+        !claimsProfile.fullName ||
+        !claimsProfile.avatar ||
+        !user ||
+        !user.email ||
+        user.email === fallbackEmail ||
+        !user.fullName ||
+        user.fullName === fallbackName;
+
+    const clerkProfile = shouldFetchFromClerk
+        ? await getProfileFromClerk(clerkId)
+        : { email: '', fullName: '', avatar: '' };
+
+    const normalizedEmail = pickFirstNonEmpty(clerkProfile.email, claimsProfile.email, fallbackEmail);
+    const normalizedName = pickFirstNonEmpty(clerkProfile.fullName, claimsProfile.fullName, fallbackName);
+    const normalizedAvatar = pickFirstNonEmpty(clerkProfile.avatar, claimsProfile.avatar);
 
     if (!user) {
         user = await User.create({
             clerkId,
-            email: req.auth.sessionClaims?.email || '',  //* This ensures to not call the database again if email is inside session claims
-            fullName: req.auth.sessionClaims?.name || '',
-            avatar: req.auth.sessionClaims?.picture || ''
+            email: normalizedEmail,
+            fullName: normalizedName,
+            avatar: normalizedAvatar
         });
+    } else {
+        const updates = {};
+
+        if ((!user.email || user.email === fallbackEmail) && normalizedEmail) {
+            updates.email = normalizedEmail;
+        }
+        if ((!user.fullName || user.fullName === fallbackName) && normalizedName) {
+            updates.fullName = normalizedName;
+        }
+        if (!user.avatar && normalizedAvatar) {
+            updates.avatar = normalizedAvatar;
+        }
+
+        if (Object.keys(updates).length > 0) {
+            user = await User.findByIdAndUpdate(user._id, updates, { new: true, runValidators: true });
+        }
     }
 
     res.status(200).json(
@@ -85,12 +182,18 @@ export const searchUsers = asyncHandler(async (req, res) => {
 export const updateUser = asyncHandler(async (req, res) => {
     const { userId } = req.params;
     const { fullName, avatar } = req.body;
+    const clerkId = requireClerkId(req);
 
     if (!userId) {
         throw new ApiError(400, 'User ID is required');
     }
 
-    if (userId !== req.auth.userId) {
+    const targetUser = await User.findById(userId).select('clerkId');
+    if (!targetUser) {
+        throw new ApiError(404, 'User not found');
+    }
+
+    if (targetUser.clerkId !== clerkId) {
         throw new ApiError(403, 'Unauthorized to update this profile');
     }
 
@@ -111,12 +214,18 @@ export const updateUser = asyncHandler(async (req, res) => {
 
 export const deleteUser = asyncHandler(async (req, res) => {
     const { userId } = req.params;
+    const clerkId = requireClerkId(req);
 
     if (!userId) {
         throw new ApiError(400, 'User ID is required');
     }
 
-    if (userId !== req.auth.userId) {
+    const targetUser = await User.findById(userId).select('clerkId');
+    if (!targetUser) {
+        throw new ApiError(404, 'User not found');
+    }
+
+    if (targetUser.clerkId !== clerkId) {
         throw new ApiError(403, 'Unauthorized to delete this profile');
     }
 

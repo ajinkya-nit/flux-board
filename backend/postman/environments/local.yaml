@@ -1,0 +1,54 @@
+name: local
+values:
+  - key: baseUrl
+    value: 'http://localhost:5000'
+    enabled: true
+    type: default
+  - key: token
+    value: ''
+    enabled: true
+    type: default
+  - key: userId
+    value: ''
+    enabled: true
+    type: default
+  - key: boardId
+    value: ''
+    enabled: true
+    type: default
+  - key: collaborationId
+    value: ''
+    enabled: true
+    type: default
+  - key: sessionId
+    value: ''
+    enabled: true
+    type: default
+  - key: NODE_ENV
+    value: development
+    enabled: true
+    type: default
+  - key: ALLOW_DEV_AUTH_BYPASS
+    value: 'true'
+    enabled: true
+    type: default
+  - key: devClerkId
+    value: dev_clerk_user_id
+    enabled: true
+    type: default
+  - key: devEmail
+    value: dev@example.com
+    enabled: true
+    type: default
+  - key: devName
+    value: Dev User
+    enabled: true
+    type: default
+  - key: devAvatar
+    value: 'https://example.com/avatar.png'
+    enabled: true
+    type: default
+  - key: useDevAuth
+    value: 'true'
+    enabled: true
+    type: default

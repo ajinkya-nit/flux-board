@@ -1,0 +1,42 @@
+$kind: http-request
+name: Create Board
+method: POST
+url: "{{baseUrl}}/api/boards"
+order: 1000
+headers:
+  - key: x-dev-clerk-id
+    value: "{{devClerkId}}"
+    description: Dev auth bypass - fake Clerk user ID
+  - key: x-dev-email
+    value: "{{devEmail}}"
+    description: Dev auth bypass - developer email (optional)
+  - key: x-dev-name
+    value: "{{devName}}"
+    description: Dev auth bypass - developer display name (optional)
+  - key: x-dev-avatar
+    value: "{{devAvatar}}"
+    description: Dev auth bypass - developer avatar URL (optional)
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "My A Board"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 201", function () {
+        pm.response.to.have.status(201);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("Board created with ID", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.have.property("_id");
+        pm.variables.set("boardId", json.data._id);
+      });
+    language: text/javascript

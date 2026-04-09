@@ -1,0 +1,31 @@
+$kind: http-request
+name: Create User
+method: POST
+url: "{{baseUrl}}/api/users"
+order: 1000
+headers:
+  Authorization: Bearer {{token}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "ajay.doe@example.com",
+      "fullName": "Ajay Doe"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 201", function () {
+        pm.response.to.have.status(201);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("User created successfully", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.have.property("_id");
+        pm.variables.set("userId", json.data._id);
+      });
+    language: text/javascript

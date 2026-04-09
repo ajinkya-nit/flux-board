@@ -51,8 +51,6 @@ const nodeSchema = new Schema(
     id: {
       type: String,
       required: true,
-      unique: true,
-      index: true,
     },
     type: {
       type: String,
@@ -76,8 +74,6 @@ const edgeSchema = new Schema(
     id: {
       type: String,
       required: true,
-      unique: true,
-      index: true,
     },
     source: {
       type: String,

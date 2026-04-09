@@ -1,0 +1,36 @@
+$kind: http-request
+name: Delete Board
+method: DELETE
+url: '{{baseUrl}}/api/boards/:boardId'
+order: 6000
+headers:
+  - key: x-dev-clerk-id
+    value: '{{devClerkId}}'
+    description: Dev auth bypass - fake Clerk user ID
+  - key: x-dev-email
+    value: '{{devEmail}}'
+    description: Dev auth bypass - developer email (optional)
+  - key: x-dev-name
+    value: '{{devName}}'
+    description: Dev auth bypass - developer display name (optional)
+  - key: x-dev-avatar
+    value: '{{devAvatar}}'
+    description: Dev auth bypass - developer avatar URL (optional)
+pathVariables:
+  - key: boardId
+    value: '{{boardId}}'
+    description: MongoDB ObjectId of the board to delete
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("Board deleted successfully", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("message");
+      });

@@ -1,0 +1,11 @@
+$kind: collection
+name: 'Collaboration (Dev Auth)'
+description: |-
+  Collaboration session endpoints using Dev Auth Bypass mode.
+
+  These requests use x-dev-clerk-id (and optional x-dev-email, x-dev-name, x-dev-avatar)
+  headers instead of a JWT Authorization header.
+
+  Requires the server to be running with NODE_ENV=development and ALLOW_DEV_AUTH_BYPASS=true.
+  Set devClerkId in the local environment to the fake Clerk user ID you want to impersonate.
+order: 80

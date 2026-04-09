@@ -1,0 +1,8 @@
+$kind: collection
+name: Users
+description: |-
+  Endpoints for managing Flux Board user accounts.
+  Users are created automatically via Clerk authentication.
+  The `createUser` endpoint is called on first sign-in to sync the Clerk identity into MongoDB.
+  All routes except `createUser` require a valid Bearer token.
+order: 1

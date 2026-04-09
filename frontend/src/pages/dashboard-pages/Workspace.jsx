@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { MdKeyboardArrowDown } from "react-icons/md";
 import { TiPlus } from "react-icons/ti";
 import { CiGrid41 } from "react-icons/ci";
@@ -6,9 +6,56 @@ import { CiBoxList } from "react-icons/ci";
 import { useNavigate } from "react-router-dom";
 import CardView from "../../components/CardView.jsx";
 import BrowseTemplateCard from "../../components/BrowseTemplateCard.jsx";
+import { Hand } from "lucide-react";
+import { useAuthenticatedApi } from "../../hooks/useAuthenticatedApi.js";
+
 
 function Workspace() {
   const navigate = useNavigate();
+  const apiClient = useAuthenticatedApi();
+  const [isCreating, setIsCreating] = useState(false);
+  const [boards, setBoards] = useState([]);
+  const [isLoadingBoards, setIsLoadingBoards] = useState(false);
+
+  const handleNewCanvas = async (title = "Untitled Canvas") => {
+    setIsCreating(true);
+    try {
+      const response = await apiClient.post("/boards", { title });
+      if (response.data && response.data.data) {
+        const newBoardId = response.data.data._id;
+        navigate(`/dashboard/canvas/${newBoardId}`);
+      }
+    } catch (error) {
+      console.error("Failed to create canvas:", error);
+      alert("Failed to create canvas. Please try again.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleCreateNewCanvas = () => {
+    handleNewCanvas("Untitled Canvas");
+  };
+
+  const loadAllBoards = async () => {
+    setIsLoadingBoards(true);
+    try {
+      const response = await apiClient.get("/boards/user/all");
+      if (response.data && response.data.data) {
+        setBoards(response.data.data);
+        console.log("User's boards:", response.data.data);
+      }
+    } catch (error) {
+      console.error("Failed to load boards:", error);
+    } finally {
+      setIsLoadingBoards(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAllBoards();
+  }, [apiClient])
+
   return (
     <div className="p-6 border-t border-gray-200 shadow h-full">
       <div className="flex justify-between items-center">
@@ -19,11 +66,12 @@ function Workspace() {
           </p>
         </div>
         <button
-          className="bg-black text-white px-4 py-2 rounded mt-4 hover:bg-gray-900 mr-4 flex items-center gap-2 cursor-pointer"
-          onClick={() => navigate("/dashboard/canvas/new")}
+          className="bg-black text-white px-4 py-2 rounded mt-4 hover:bg-gray-900 mr-4 flex items-center gap-2 cursor-pointer disabled:bg-gray-600 disabled:cursor-not-allowed"
+          onClick={() => handleCreateNewCanvas()}
+          disabled={isCreating}
         >
           <TiPlus size={22} />
-          New Canvas
+          {isCreating ? "Creating..." : "New Canvas"}
         </button>
       </div>
       <div className="flex justify-end gap-3 mx-4 mt-4 mb-5">
@@ -44,11 +92,16 @@ function Workspace() {
         </div>
       </div>
       <div className="flex gap-4 mx-4 flex-wrap">
-        <CardView onOpen={() => navigate("/dashboard/canvas/project-alpha")} />
-        <CardView onOpen={() => navigate("/dashboard/canvas/design-board")} />
-        <CardView onOpen={() => navigate("/dashboard/canvas/sprint-plan")} />
-        <CardView onOpen={() => navigate("/dashboard/canvas/user-flow")} />
-        <CardView onOpen={() => navigate("/dashboard/canvas/brainstorm")} />
+        {boards.map((board) => (
+          <CardView 
+            key={board._id} 
+            board={board}
+            onOpen={() => navigate(`/dashboard/canvas/${board._id}`)}
+            title = {board.title}
+            updated = {`Last edited ${new Date(board.updatedAt).toLocaleString()}`}
+            owner = {board.owner.name}
+          />
+        ))}
         <BrowseTemplateCard />
       </div>
     </div>

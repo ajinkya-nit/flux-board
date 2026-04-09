@@ -1,0 +1,33 @@
+$kind: http-request
+name: Add Collaborator
+method: POST
+url: '{{baseUrl}}/api/boards/collaborator/add'
+order: 8000
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "boardId": "{{boardId}}",
+      "collaboratorId": "{{userId}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("Collaborator added to board", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.have.property("collaborators");
+        pm.expect(json.data.collaborators).to.be.an("array");
+      });

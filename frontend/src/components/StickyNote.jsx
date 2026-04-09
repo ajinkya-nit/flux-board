@@ -1,5 +1,5 @@
 import { Handle, Position } from '@xyflow/react';
-import { useBoardStore } from '../lib/axios';
+import { useBoardStore } from '../lib/zustand.js';
 
 export default function StickyNode({ id, data }) {
   const activeTool = useBoardStore((state) => state.activeTool);

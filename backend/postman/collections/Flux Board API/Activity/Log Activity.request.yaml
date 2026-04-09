@@ -1,0 +1,43 @@
+$kind: http-request
+name: Log Activity
+method: POST
+url: '{{baseUrl}}/api/activity'
+order: 2000
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "boardId": "{{boardId}}",
+      "userId": "{{userId}}",
+      "action": "added_node",
+      "changes": {
+        "before": null,
+        "after": {
+          "id": "node-1",
+          "type": "stickyNote",
+          "position": { "x": 100, "y": 200 },
+          "data": { "text": "Hello World", "color": "#fef08a" }
+        }
+      }
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 201", function () {
+        pm.response.to.have.status(201);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("Activity logged with ID", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.have.property("_id");
+        pm.expect(json.data).to.have.property("action");
+      });

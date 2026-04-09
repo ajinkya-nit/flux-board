@@ -1,0 +1,27 @@
+$kind: http-request
+name: Get Board by Collaboration ID
+method: GET
+url: '{{baseUrl}}/api/boards/shared/:collaborationId'
+order: 3000
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+pathVariables:
+  - key: collaborationId
+    value: '{{collaborationId}}'
+    description: nanoid collaboration ID stored on the user document
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("Boards array returned", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.be.an("array");
+      });

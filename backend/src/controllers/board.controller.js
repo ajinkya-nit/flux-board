@@ -4,10 +4,11 @@ import ApiResponse from '../utils/ApiResponse.js';
 import { Board } from '../models/board.model.js';
 import { User } from '../models/user.model.js';
 import { v2 as cloudinary } from 'cloudinary';
+import { requireClerkId } from '../utils/auth.js';
 
 export const createBoard = asyncHandler(async (req, res) => {
     const { title } = req.body;
-    const clerkId = req.auth.userId;
+    const clerkId = requireClerkId(req);
 
     if (!title || title.trim() === '') {
         throw new ApiError(400, 'Board title is required');
@@ -33,7 +34,7 @@ export const createBoard = asyncHandler(async (req, res) => {
 
 export const getBoard = asyncHandler(async (req, res) => {
     const { boardId } = req.params;
-    const clerkId = req.auth.userId;
+    const clerkId = requireClerkId(req);
 
     if (!boardId) {
         throw new ApiError(400, 'Board ID is required');
@@ -45,6 +46,9 @@ export const getBoard = asyncHandler(async (req, res) => {
     }
 
     const user = await User.findOne({ clerkId });
+    if (!user) {
+        throw new ApiError(404, 'User not found');
+    }
     const isOwner = board.owner._id.toString() === user._id.toString();
     const isCollaborator = board.collaborators.some(c => c.userId.toString() === user._id.toString());
 
@@ -58,7 +62,7 @@ export const getBoard = asyncHandler(async (req, res) => {
 });
 
 export const getUserBoards = asyncHandler(async (req, res) => {
-    const clerkId = req.auth.userId;
+    const clerkId = requireClerkId(req);
 
     const user = await User.findOne({ clerkId }).populate('boards sharedBoards');
     if (!user) {
@@ -75,7 +79,7 @@ export const getUserBoards = asyncHandler(async (req, res) => {
 export const updateBoard = asyncHandler(async (req, res) => {
     const { boardId } = req.params;
     const { title } = req.body;
-    const clerkId = req.auth.userId;
+    const clerkId = requireClerkId(req);
 
     if (!boardId) {
         throw new ApiError(400, 'Board ID is required');
@@ -87,6 +91,9 @@ export const updateBoard = asyncHandler(async (req, res) => {
     }
 
     const user = await User.findOne({ clerkId });
+    if (!user) {
+        throw new ApiError(404, 'User not found');
+    }
     if (board.owner.toString() !== user._id.toString()) {
         throw new ApiError(403, 'Only owner can update board');
     }
@@ -104,7 +111,7 @@ export const updateBoard = asyncHandler(async (req, res) => {
 
 export const deleteBoard = asyncHandler(async (req, res) => {
     const { boardId } = req.params;
-    const clerkId = req.auth.userId;
+    const clerkId = requireClerkId(req);
 
     if (!boardId) {
         throw new ApiError(400, 'Board ID is required');
@@ -116,6 +123,9 @@ export const deleteBoard = asyncHandler(async (req, res) => {
     }
 
     const user = await User.findOne({ clerkId });
+    if (!user) {
+        throw new ApiError(404, 'User not found');
+    }
     if (board.owner.toString() !== user._id.toString()) {
         throw new ApiError(403, 'Only owner can delete board');
     }
@@ -132,7 +142,7 @@ export const deleteBoard = asyncHandler(async (req, res) => {
 
 export const addCollaborator = asyncHandler(async (req, res) => {
     const { boardId, collaboratorId } = req.body;
-    const clerkId = req.auth.userId;
+    const clerkId = requireClerkId(req);
 
     if (!boardId || !collaboratorId) {
         throw new ApiError(400, 'Board ID and collaborator ID are required');
@@ -144,6 +154,9 @@ export const addCollaborator = asyncHandler(async (req, res) => {
     }
 
     const user = await User.findOne({ clerkId });
+    if (!user) {
+        throw new ApiError(404, 'User not found');
+    }
     if (board.owner.toString() !== user._id.toString()) {
         throw new ApiError(403, 'Only owner can add collaborators');
     }
@@ -167,7 +180,7 @@ export const addCollaborator = asyncHandler(async (req, res) => {
 
 export const removeCollaborator = asyncHandler(async (req, res) => {
     const { boardId, collaboratorId } = req.body;
-    const clerkId = req.auth.userId;
+    const clerkId = requireClerkId(req);
 
     if (!boardId || !collaboratorId) {
         throw new ApiError(400, 'Board ID and collaborator ID are required');
@@ -179,6 +192,9 @@ export const removeCollaborator = asyncHandler(async (req, res) => {
     }
 
     const user = await User.findOne({ clerkId });
+    if (!user) {
+        throw new ApiError(404, 'User not found');
+    }
     if (board.owner.toString() !== user._id.toString()) {
         throw new ApiError(403, 'Only owner can remove collaborators');
     }
@@ -214,11 +230,10 @@ export const getBoardByCollaborationId = asyncHandler(async (req, res) => {
 
 export const updateBoardThumbnail = asyncHandler(async (req, res) => {
     const { boardId } = req.params;
-    const { thumbnail } = req.body;
-    const clerkId = req.auth.userId;
+    const clerkId = requireClerkId(req);
 
-    if (!boardId || !thumbnail) {
-        throw new ApiError(400, 'Board ID and thumbnail are required');
+    if (!boardId) {
+        throw new ApiError(400, 'Board ID is required');
     }
 
     const board = await Board.findById(boardId);
@@ -227,6 +242,9 @@ export const updateBoardThumbnail = asyncHandler(async (req, res) => {
     }
 
     const user = await User.findOne({ clerkId });
+    if (!user) {
+        throw new ApiError(404, 'User not found');
+    }
     const isOwner = board.owner.toString() === user._id.toString();
     const isCollaborator = board.collaborators.some(c => c.userId.toString() === user._id.toString());
 
@@ -234,12 +252,23 @@ export const updateBoardThumbnail = asyncHandler(async (req, res) => {
         throw new ApiError(403, 'Not authorized to update thumbnail');
     }
 
-    const result = await cloudinary.uploader.upload(thumbnail, {
+    // Check if file is provided or use base64 from body
+    let uploadSource = req.body?.thumbnail;
+    if (req.file) {
+        uploadSource = req.file.buffer;
+    }
+
+    if (!uploadSource) {
+        throw new ApiError(400, 'Thumbnail file or base64 data is required');
+    }
+
+    const result = await cloudinary.uploader.upload(uploadSource, {
         folder: 'flux-board/thumbnails',
         width: 400,
         height: 300,
         crop: 'fill',
-        quality: 'auto'
+        quality: 'auto',
+        resource_type: 'auto'
     });
 
     board.thumbnail = result.secure_url;

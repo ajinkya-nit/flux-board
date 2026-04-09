@@ -1,0 +1,7 @@
+$kind: collection
+name: Collaboration
+description: |-
+  Endpoints for managing real-time collaboration sessions on boards.
+  Sessions are created automatically via Socket.IO when a user opens a board.
+  Use these REST endpoints to query or terminate active sessions.
+order: 3

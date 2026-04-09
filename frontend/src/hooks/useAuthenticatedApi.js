@@ -1,9 +1,9 @@
-import { use, useEffect } from "react";
-import {useAuth} from "@clerk/react"
-import {apiClient} from "../lib/axios.js"
+import { useEffect } from "react";
+import { useAuth } from "@clerk/react";
+import { apiClient } from "../lib/axios.js";
 
 export const useAuthenticatedApi = () => {
-    const {getToken} = useAuth()
+    const { getToken } = useAuth();
 
     useEffect(() => {
         const requestInterceptor = apiClient.interceptors.request.use(
@@ -11,6 +11,22 @@ export const useAuthenticatedApi = () => {
                 const token = await getToken();
                 if (token) {
                     config.headers['Authorization'] = `Bearer ${token}`;
+                } else if (
+                    import.meta.env.DEV &&
+                    import.meta.env.VITE_USE_DEV_AUTH_BYPASS === 'true' &&
+                    import.meta.env.VITE_DEV_CLERK_ID
+                ) {
+                    config.headers['x-dev-clerk-id'] = import.meta.env.VITE_DEV_CLERK_ID;
+
+                    if (import.meta.env.VITE_DEV_EMAIL) {
+                        config.headers['x-dev-email'] = import.meta.env.VITE_DEV_EMAIL;
+                    }
+                    if (import.meta.env.VITE_DEV_NAME) {
+                        config.headers['x-dev-name'] = import.meta.env.VITE_DEV_NAME;
+                    }
+                    if (import.meta.env.VITE_DEV_AVATAR) {
+                        config.headers['x-dev-avatar'] = import.meta.env.VITE_DEV_AVATAR;
+                    }
                 }
 
                 return config;

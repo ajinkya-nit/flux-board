@@ -1,0 +1,27 @@
+$kind: http-request
+name: Search Users
+method: GET
+url: '{{baseUrl}}/api/users/search'
+order: 3000
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+queryParams:
+  - key: search
+    value: john
+    description: Search query string (matches fullName, case-insensitive)
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("Results array returned", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.be.an("array");
+      });

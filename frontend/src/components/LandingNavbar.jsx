@@ -1,9 +1,23 @@
-import React from 'react'
-import { useUser, SignInButton, SignUpButton, UserButton } from '@clerk/react'
+import React, { useEffect, useRef } from 'react'
+import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { BlinkBlur } from "react-loading-indicators"
 
 function LandingNavbar() {
   const { user, isLoaded } = useUser()
+  const { getToken } = useAuth()
+  const hasLoggedTokenRef = useRef(false)
+
+  useEffect(() => {
+    const logJwt = async () => {
+      if (!isLoaded || !user || hasLoggedTokenRef.current) return
+      if (!import.meta.env.DEV) return
+
+      const jwt = await getToken()
+      hasLoggedTokenRef.current = true
+    }
+
+    logJwt()
+  }, [isLoaded, user, getToken])
 
   if (!isLoaded) {
     return (

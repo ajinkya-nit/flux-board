@@ -1,0 +1,7 @@
+$kind: collection
+name: Activity
+description: |-
+  Endpoints for logging and retrieving board activity history.
+  Activity records every action taken on a board (add node, delete edge, invite collaborator, etc.)
+  Used for audit trails, undo/redo, and notification feeds.
+order: 4

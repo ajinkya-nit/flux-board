@@ -1,0 +1,8 @@
+$kind: collection
+name: Boards
+description: |-
+  Endpoints for creating and managing collaborative whiteboards.
+  All routes require a valid Clerk Bearer token.
+  Board owners can create, update, delete boards and manage collaborators.
+  Collaborators can read and update board content.
+order: 2

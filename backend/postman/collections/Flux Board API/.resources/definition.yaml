@@ -1,0 +1,57 @@
+$kind: collection
+name: Flux Board API
+description: |-
+  REST API collection for the Flux Board collaborative whiteboard application.
+
+  ## Auth Modes
+  This collection supports two authentication modes, controlled by the `useDevAuth` variable:
+
+  - **Dev Auth Bypass** (`useDevAuth = true`): Use the `**(Dev Auth)**` folders. Requests send
+    `x-dev-clerk-id`, `x-dev-email`, `x-dev-name`, and `x-dev-avatar` headers instead of a JWT.
+    Requires `NODE_ENV=development` and `ALLOW_DEV_AUTH_BYPASS=true` on the server.
+
+  - **JWT Auth** (`useDevAuth = false`): Use the standard folders (Users, Boards, Activity,
+    Collaboration). Requests send `Authorization: Bearer {{token}}` with a valid Clerk JWT.
+
+  Set `baseUrl` to your server (default: http://localhost:5000).
+  Toggle `useDevAuth` in the local environment to switch between modes.
+variables:
+  - key: baseUrl
+    value: 'http://localhost:5000'
+    description: Base URL of the Flux Board backend server
+  - key: token
+    value: ''
+    description: Clerk JWT Bearer token for authenticated requests (used when useDevAuth is false)
+  - key: userId
+    value: ''
+    description: MongoDB ObjectId of the target user
+  - key: boardId
+    value: ''
+    description: MongoDB ObjectId of the target board
+  - key: collaborationId
+    value: ''
+    description: nanoid collaboration ID for sharing boards
+  - key: sessionId
+    value: ''
+    description: MongoDB ObjectId of the collaboration session
+  - key: useDevAuth
+    value: 'true'
+    description: 'Set to true to use dev auth bypass headers; false to use JWT Authorization header'
+  - key: devClerkId
+    value: dev_clerk_user_id
+    description: Fake Clerk user ID injected via x-dev-clerk-id header in dev auth bypass mode
+  - key: devEmail
+    value: dev@example.com
+    description: Developer email injected via x-dev-email header in dev auth bypass mode
+  - key: devName
+    value: Dev User
+    description: Developer display name injected via x-dev-name header in dev auth bypass mode
+  - key: devAvatar
+    value: 'https://example.com/avatar.png'
+    description: Developer avatar URL injected via x-dev-avatar header in dev auth bypass mode
+  - key: NODE_ENV
+    value: development
+    description: Node environment — must be development for dev auth bypass to work on the server
+  - key: ALLOW_DEV_AUTH_BYPASS
+    value: 'true'
+    description: Server-side flag — must be true for dev auth bypass to be accepted

@@ -1,0 +1,34 @@
+$kind: http-request
+name: Get Current User
+method: GET
+url: '{{baseUrl}}/api/users/me'
+order: 2000
+headers:
+  - key: x-dev-clerk-id
+    value: '{{devClerkId}}'
+    description: Dev auth bypass - fake Clerk user ID
+  - key: x-dev-email
+    value: '{{devEmail}}'
+    description: Dev auth bypass - developer email (optional)
+  - key: x-dev-name
+    value: '{{devName}}'
+    description: Dev auth bypass - developer display name (optional)
+  - key: x-dev-avatar
+    value: '{{devAvatar}}'
+    description: Dev auth bypass - developer avatar URL (optional)
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+      pm.test("User data returned", function () {
+        const json = pm.response.json();
+        pm.expect(json).to.have.property("data");
+        pm.expect(json.data).to.have.property("_id");
+        pm.variables.set("userId", json.data._id);
+      });
