@@ -1,21 +1,23 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { IoMdSettings } from "react-icons/io";
 import { FaBell } from "react-icons/fa6";
 import { useUser, UserButton } from "@clerk/react";
 import { Riple } from "react-loading-indicators";
+import logo from "../assets/logofluxboard.svg";
 
 function Navbar() {
   const { user, isLoaded } = useUser();
 
-  //return to dashboard if user is not logged in
-  if (isLoaded && !user) {
-    window.location.href = "/";
-  }
+  useEffect(() => {
+    if (isLoaded && !user) {
+      window.location.href = "/";
+    }
+  }, [isLoaded, user]);
 
   return (
     <div className="flex items-center w-full h-12 pr-6 bg-white">
-      <div className="w-1/6 flex architects-daughter-regular text-2xl pl-6">
-        FluxBoard
+      <div className="w-1/6 flex justify-center">
+        <img src={logo} alt="FluxBoard Logo" className="h-20" />
       </div>
       <div className="flex-1 mx-3">
         <input

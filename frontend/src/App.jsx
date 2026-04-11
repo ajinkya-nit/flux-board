@@ -4,7 +4,6 @@ import "./App.css";
 import LandingPage from "./pages/LandingPage.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Workspace from "./pages/dashboard-pages/Workspace.jsx";
-import Recents from "./pages/dashboard-pages/Recents.jsx";
 import Archived from "./pages/dashboard-pages/Archived.jsx";
 import CanvasPage from "./pages/CanvasPage.jsx";
 import { useUserSync } from "./hooks/useUserSync.js";
@@ -20,7 +19,6 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />}>
           <Route index element={<Workspace />} />
           <Route path="workspace" element={<Workspace />} />
-          <Route path="recents" element={<Recents />} />
           <Route path="archived" element={<Archived />} />
           <Route path="activity" element={<Activity />} />
         </Route>

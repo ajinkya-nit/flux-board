@@ -25,19 +25,6 @@ function Sidebar() {
         Workspace
       </NavLink>
       <NavLink
-        to="/dashboard/recents"
-        className={({ isActive }) =>
-          `${base} ${
-            isActive
-              ? "bg-blue-500 text-white shadow-sm"
-              : "text-gray-500 hover:bg-gray-200"
-          }`
-        }
-      >
-        <FaRegClock size={18} />
-        Recent
-      </NavLink>
-      <NavLink
         to="/dashboard/archived"
         className={({ isActive }) =>
           `${base} ${

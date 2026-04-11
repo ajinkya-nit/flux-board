@@ -1,14 +1,70 @@
 import { Server } from 'socket.io';
 import { User } from '../models/user.model.js';
+import { Board } from '../models/board.model.js';
+import { CollaborationSession } from '../models/collaborationSession.model.js';
+
+const CURSOR_COLORS = ['#2563eb', '#dc2626', '#059669', '#7c3aed', '#d97706', '#db2777', '#0891b2'];
+
+const pickCursorColor = (seed = '') => {
+  const source = String(seed || 'flux-board');
+  let hash = 0;
+  for (let i = 0; i < source.length; i += 1) {
+    hash = (hash << 5) - hash + source.charCodeAt(i);
+    hash |= 0;  
+  }
+
+  return CURSOR_COLORS[Math.abs(hash) % CURSOR_COLORS.length];
+};
+
+const toPresencePayload = (session) => ({
+  sessionId: session._id,
+  boardId: session.boardId,
+  userId: session.userId,
+  socketId: session.socketId,
+  fullName: session.fullName,
+  userAvatar: session.userAvatar,
+  color: session.color,
+  cursor: session.cursor,
+  isActive: session.isActive,
+  lastActivity: session.lastActivity,
+});
 
 export const setupSocketIO = (server) => {
   const io = new Server(server, {
     cors: {
-      origin: 'http://localhost:5173',
+      origin: ['http://localhost:5173', 'http://localhost:5174'],
       methods: ['GET', 'POST'],
       credentials: true,
     },
   });
+
+  const emitBoardPresence = async (boardId) => {
+    const sessions = await CollaborationSession.find({ boardId, isActive: true })
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    io.to(boardId).emit('presence_updated', sessions.map(toPresencePayload));
+  };
+
+  const touchSession = async (socketId, cursor = null) => {
+    const update = {
+      isActive: true,
+      lastActivity: new Date(),
+    };
+
+    if (cursor && Number.isFinite(cursor.x) && Number.isFinite(cursor.y)) {
+      update.cursor = {
+        x: cursor.x,
+        y: cursor.y,
+      };
+    }
+
+    await CollaborationSession.findOneAndUpdate(
+      { socketId },
+      { $set: update },
+      { new: false }
+    );
+  };
 
   io.on('connection', (socket) => {
     console.log(`🔌 User connected: ${socket.id}`);
@@ -16,72 +72,178 @@ export const setupSocketIO = (server) => {
     //* BOARD ROOM MANAGEMENT
     //* User joins a specific board room for real-time collaboration
     socket.on('join_board', async (boardId, clerkId) => {
-      socket.join(boardId);
-      console.log(`📌 User ${socket.id} joined board ${boardId}`);
-      
-      //* Fetch user data including avatar
-      const user = await User.findOne({ clerkId });
-      const userData = user ? {
-        userId: user._id,
-        fullName: user.fullName,
-        avatar: user.avatar,
-        socketId: socket.id
-      } : {
-        socketId: socket.id
-      };
+      try {
+        if (!boardId || !clerkId) {
+          socket.emit('collaboration_error', { message: 'Missing boardId or clerkId' });
+          return;
+        }
 
-      //* Notify other users that a new collaborator joined
-      socket.to(boardId).emit('user_joined', userData);
+        const user = await User.findOne({ clerkId });
+        if (!user) {
+          socket.emit('collaboration_error', { message: 'User not found for collaboration session' });
+          return;
+        }
+
+        const board = await Board.findById(boardId).select('owner collaborators');
+        if (!board) {
+          socket.emit('collaboration_error', { message: 'Board not found' });
+          return;
+        }
+
+        const isOwner = board.owner.toString() === user._id.toString();
+        const isCollaborator = board.collaborators.some(
+          (collaborator) => collaborator.userId?.toString() === user._id.toString()
+        );
+
+        if (!isOwner && !isCollaborator) {
+          socket.emit('collaboration_error', { message: 'Not authorized to collaborate on this board' });
+          return;
+        }
+
+        socket.join(boardId);
+        socket.data.boardId = boardId;
+        socket.data.userId = user._id.toString();
+
+        const session = await CollaborationSession.findOneAndUpdate(
+          { boardId, userId: user._id },
+          {
+            $set: {
+              socketId: socket.id,
+              fullName: user.fullName || 'Collaborator',
+              userAvatar: user.avatar || '',
+              color: pickCursorColor(user._id.toString()),
+              isActive: true,
+              lastActivity: new Date(),
+            },
+          },
+          {
+            upsert: true,
+            new: true,
+            setDefaultsOnInsert: true,
+          }
+        );
+
+        console.log(`📌 User ${socket.id} joined board ${boardId}`);
+        socket.to(boardId).emit('user_joined', toPresencePayload(session));
+        await emitBoardPresence(boardId);
+      } catch (error) {
+        console.error('join_board error:', error.message);
+        socket.emit('collaboration_error', { message: 'Failed to join collaboration board' });
+      }
     });
 
     //* User leaves a board room
-    socket.on('leave_board', (boardId) => {
-      socket.leave(boardId);
-      console.log(`👋 User ${socket.id} left board ${boardId}`);
-      //* Notify others that user left
-      socket.to(boardId).emit('user_left', { socketId: socket.id });
+    socket.on('leave_board', async (boardId) => {
+      try {
+        const resolvedBoardId = boardId || socket.data.boardId;
+        if (!resolvedBoardId) return;
+
+        socket.leave(resolvedBoardId);
+
+        await CollaborationSession.findOneAndUpdate(
+          { socketId: socket.id, boardId: resolvedBoardId },
+          { $set: { isActive: false, lastActivity: new Date() } },
+          { new: false }
+        );
+
+        console.log(`👋 User ${socket.id} left board ${resolvedBoardId}`);
+        socket.to(resolvedBoardId).emit('user_left', { socketId: socket.id });
+        await emitBoardPresence(resolvedBoardId);
+      } catch (error) {
+        console.error('leave_board error:', error.message);
+      }
     });
 
     //* When a sticky note is moved, broadcast new position to all collaborators
-    socket.on('node_moved', ({ boardId, nodes }) => {
+    socket.on('node_moved', async ({ boardId, nodes }) => {
+      await touchSession(socket.id);
       socket.to(boardId).emit('nodes_updated', nodes);
     });
 
+    //* Broadcast full canvas state for reliable real-time sync
+    socket.on('canvas_state_updated', async ({ boardId, nodes, edges }) => {
+      if (!boardId || !Array.isArray(nodes) || !Array.isArray(edges)) return;
+      await touchSession(socket.id);
+      socket.to(boardId).emit('canvas_state_updated', { nodes, edges });
+    });
+
     //* When a new sticky note is created
-    socket.on('node_added', ({ boardId, node }) => {
+    socket.on('node_added', async ({ boardId, node }) => {
+      await touchSession(socket.id);
       socket.to(boardId).emit('node_added', node);
     });
 
     //* When a sticky note is deleted
-    socket.on('node_deleted', ({ boardId, nodeId }) => {
+    socket.on('node_deleted', async ({ boardId, nodeId }) => {
+      await touchSession(socket.id);
       socket.to(boardId).emit('node_deleted', nodeId);
     });
 
     //* When a sticky note's content is updated
-    socket.on('node_updated', ({ boardId, nodeId, data }) => {
+    socket.on('node_updated', async ({ boardId, nodeId, data }) => {
+      await touchSession(socket.id);
       socket.to(boardId).emit('node_updated', { nodeId, data });
     });
 
     //* When a line/connection is drawn between notes
-    socket.on('edge_added', ({ boardId, edge }) => {
+    socket.on('edge_added', async ({ boardId, edge }) => {
+      await touchSession(socket.id);
       socket.to(boardId).emit('edge_added', edge);
     });
 
     //* When a connection line is removed
-    socket.on('edge_deleted', ({ boardId, edgeId }) => {
+    socket.on('edge_deleted', async ({ boardId, edgeId }) => {
+      await touchSession(socket.id);
       socket.to(boardId).emit('edge_deleted', edgeId);
     });
 
-    socket.on('cursor_moved', ({ boardId, cursor, username, color }) => {
-      socket.to(boardId).emit('collaborator_cursor', { 
-        socketId: socket.id, 
-        cursor, 
-        username,
-        color
+    socket.on('cursor_moved', async ({ boardId, cursor }) => {
+      if (!boardId || !cursor || !Number.isFinite(cursor.x) || !Number.isFinite(cursor.y)) {
+        return;
+      }
+
+      const session = await CollaborationSession.findOneAndUpdate(
+        { socketId: socket.id, boardId },
+        {
+          $set: {
+            isActive: true,
+            lastActivity: new Date(),
+            cursor: {
+              x: cursor.x,
+              y: cursor.y,
+            },
+          },
+        },
+        { new: true }
+      );
+
+      if (!session) return;
+
+      socket.to(boardId).emit('collaborator_cursor', {
+        socketId: socket.id,
+        cursor,
+        username: session.fullName,
+        color: session.color,
       });
     });
 
-    socket.on('disconnect', () => {
+    socket.on('disconnect', async () => {
+      try {
+        const activeSessions = await CollaborationSession.find({ socketId: socket.id, isActive: true })
+          .select('boardId')
+          .lean();
+
+        await CollaborationSession.updateMany(
+          { socketId: socket.id, isActive: true },
+          { $set: { isActive: false, lastActivity: new Date() } }
+        );
+
+        const boardIds = [...new Set(activeSessions.map((session) => session.boardId?.toString()).filter(Boolean))];
+        await Promise.all(boardIds.map((boardId) => emitBoardPresence(boardId)));
+      } catch (error) {
+        console.error('disconnect session cleanup error:', error.message);
+      }
+
       console.log(`❌ User disconnected: ${socket.id}`);
     });
   });

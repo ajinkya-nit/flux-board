@@ -11,6 +11,16 @@ export const useBoardStore = create((set,get) => ({
 
     nodes: [],
     edges: [],
+    setCanvasState: ({ nodes = [], edges = [] }) => set({
+        nodes,
+        edges,
+        selectedNodeId: null,
+    }),
+    resetCanvasState: () => set({
+        nodes: [],
+        edges: [],
+        selectedNodeId: null,
+    }),
 
     onNodesChange: (changes) => {
         set({

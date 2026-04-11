@@ -138,6 +138,10 @@ const boardSchema = new Schema(
     thumbnail: {
       type: String, // URL to canvas thumbnail
     },
+    thumbnailPublicId: {
+      type: String,
+      trim: true,
+    },
     tags: [
       {
         type: String,

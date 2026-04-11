@@ -23,7 +23,7 @@ export default function OnlineUsers({ users }) {
       </div>
 
       <span className="ml-2 text-sm text-gray-700 font-medium">
-        {users.length} online
+        {users.length} People
       </span>
     </div>
   );

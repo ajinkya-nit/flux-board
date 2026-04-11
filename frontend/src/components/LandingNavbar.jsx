@@ -12,7 +12,7 @@ function LandingNavbar() {
       if (!isLoaded || !user || hasLoggedTokenRef.current) return
       if (!import.meta.env.DEV) return
 
-      const jwt = await getToken()
+      await getToken()
       hasLoggedTokenRef.current = true
     }
 

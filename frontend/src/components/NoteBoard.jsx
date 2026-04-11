@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion as Motion, AnimatePresence } from 'motion/react';
 import { MousePointer2 } from 'lucide-react';
 
 const INITIAL_NOTES = [
@@ -95,7 +95,7 @@ export const NoteBoard = () => {
       {/* Board Content */}
       <div className="absolute inset-0 pt-10">
         {INITIAL_NOTES.map((note) => (
-          <motion.div
+          <Motion.div
             key={note.id}
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -113,13 +113,13 @@ export const NoteBoard = () => {
             <div className="mt-8 text-[10px] font-bold tracking-widest text-[#422006]/40 uppercase">
               {note.category}
             </div>
-          </motion.div>
+          </Motion.div>
         ))}
 
         {/* Animated Cursors */}
         <AnimatePresence>
           {cursors.map((cursor) => (
-            <motion.div
+            <Motion.div
               key={cursor.id}
               className="absolute z-30 pointer-events-none flex flex-col items-start"
               animate={{
@@ -128,7 +128,7 @@ export const NoteBoard = () => {
               }}
               transition={{ type: 'spring', damping: 50, stiffness: 50, mass: 1 }}
             >
-              <motion.div 
+              <Motion.div 
                 style={{ color: cursor.color }}
                 animate={{ 
                   scale: actionState !== 'idle' ? [1, 0.9, 1] : 1,
@@ -137,7 +137,7 @@ export const NoteBoard = () => {
                 transition={{ repeat: Infinity, duration: 1.5 }}
               >
                 <MousePointer2 size={24} fill="currentColor" className="drop-shadow-sm" />
-              </motion.div>
+              </Motion.div>
               
               <div className="flex flex-col items-start ml-4 -mt-1">
                 <div 
@@ -146,7 +146,7 @@ export const NoteBoard = () => {
                 >
                   {cursor.name}
                   {actionState === 'editing' && cursor.id === 'alex' && (
-                    <motion.span 
+                    <Motion.span 
                       initial={{ opacity: 0, scale: 0 }}
                       animate={{ opacity: 1, scale: 1 }}
                       className="w-1.5 h-1.5 bg-white rounded-full animate-pulse"
@@ -157,7 +157,7 @@ export const NoteBoard = () => {
                 {/* Status Bubble */}
                 <AnimatePresence>
                   {actionState !== 'idle' && (
-                    <motion.div
+                    <Motion.div
                       initial={{ opacity: 0, y: 5, scale: 0.8 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 5, scale: 0.8 }}
@@ -165,11 +165,11 @@ export const NoteBoard = () => {
                     >
                       {actionState === 'editing' && cursor.id === 'alex' ? 'Editing note...' : ''}
                       {actionState === 'discussing' ? 'Discussing...' : ''}
-                    </motion.div>
+                    </Motion.div>
                   )}
                 </AnimatePresence>
               </div>
-            </motion.div>
+            </Motion.div>
           ))}
         </AnimatePresence>
       </div>

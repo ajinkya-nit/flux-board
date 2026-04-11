@@ -66,20 +66,35 @@ export const createUser = asyncHandler(async (req, res) => {
     const clerkId = requireClerkId(req);
     const { sessionClaims } = getAuthContext(req);
     const avatar = sessionClaims?.picture || '';
+    const isDevBypassRequest =
+        process.env.NODE_ENV === 'development' &&
+        process.env.ALLOW_DEV_AUTH_BYPASS === 'true' &&
+        !!req.header('x-dev-clerk-id');
 
     if ([fullName, email].some(check => check?.trim() === "")) {
         throw new ApiError(400, "All fields are required.");
     }
 
-    const existingUser = await User.findOne({ clerkId });
-    if (existingUser) {
-        throw new ApiError(409, 'User already exists');
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedFullName = fullName.trim();
+
+    const existingUserByClerkId = await User.findOne({ clerkId }).select('_id clerkId email fullName');
+    if (existingUserByClerkId) {
+        const devBypassHint = isDevBypassRequest
+            ? ' Dev Auth hint: use a different x-dev-clerk-id to create a different user.'
+            : '';
+        throw new ApiError(409, `User already exists for this auth identity.${devBypassHint}`);
+    }
+
+    const existingUserByEmail = await User.findOne({ email: normalizedEmail }).select('_id clerkId email');
+    if (existingUserByEmail) {
+        throw new ApiError(409, 'Email is already in use by another user.');
     }
 
     const createdUser = await User.create({
         clerkId,
-        email,
-        fullName,
+        email: normalizedEmail,
+        fullName: normalizedFullName,
         avatar
     });
 
