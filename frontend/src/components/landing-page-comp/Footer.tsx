@@ -12,8 +12,8 @@ export default function Footer() {
       
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8">
-          
-          //brand column
+
+          {/* Brand column */}
           <div className="lg:col-span-5 space-y-8">
             <div className="space-y-4">
               <div className="h-12 overflow-hidden flex items-center -ml-2">
@@ -29,7 +29,7 @@ export default function Footer() {
             </div>
           </div>
 
-          //Nav Column
+          {/* Navigation column */}
           <div className="lg:col-span-3 space-y-6">
             <h4 className="text-xs font-mono uppercase tracking-[0.3em] text-zinc-500">Project</h4>
             <nav className="flex flex-col gap-4">
@@ -44,7 +44,7 @@ export default function Footer() {
               <a href="#" className="text-zinc-300 hover:text-white transition-colors">Changelog</a>
             </nav>
           </div>
-    //Dev cloumn
+          {/* Developer column */}
           <div className="lg:col-span-4 space-y-8 lg:text-right flex flex-col lg:items-end">
             <div className="space-y-2">
               <h4 className="text-xs font-mono uppercase tracking-[0.3em] text-zinc-500">Created By</h4>
@@ -95,7 +95,7 @@ export default function Footer() {
         </div>
       </div>
 
-       
+  {/* Subtle grid overlay */}
       <div className="absolute inset-0 opacity-[0.02] pointer-events-none" 
            style={{ backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
     </footer>
