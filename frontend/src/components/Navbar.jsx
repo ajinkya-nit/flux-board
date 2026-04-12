@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { IoMdSettings } from "react-icons/io";
 import { FaBell } from "react-icons/fa6";
 import { useUser, UserButton } from "@clerk/react";

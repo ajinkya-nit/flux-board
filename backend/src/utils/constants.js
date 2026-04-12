@@ -1,1 +1,1 @@
-export const DB_NAME = "flux-board-db";
+export const DB_NAME = process.env.DB_NAME || 'flux-board-db';

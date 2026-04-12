@@ -1,4 +1,4 @@
-import React from 'react'
+
 import { BsFillGrid1X2Fill } from "react-icons/bs";
 
 function BrowseTemplateCard() {

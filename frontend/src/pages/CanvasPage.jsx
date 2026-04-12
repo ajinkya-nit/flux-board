@@ -16,7 +16,7 @@ import { COLORS, FONTS } from '../components/canvas-page-comp/constants';
 
 export default function CanvasPage() {
   const { canvasId } = useParams();
-  const { userId } = useAuth();
+  const { getToken } = useAuth();
   const apiClient = useAuthenticatedApi();
   const [canvasTitle, setCanvasTitle] = useState('Untitled Canvas');
   const [isLoadingCanvas, setIsLoadingCanvas] = useState(false);
@@ -62,6 +62,11 @@ export default function CanvasPage() {
   } = useBoardStore();
   const { screenToFlowPosition, flowToScreenPosition } = useReactFlow();
   const socketServerOrigin = useMemo(() => {
+    const configuredSocketUrl = import.meta.env.VITE_SOCKET_URL;
+    if (configuredSocketUrl) {
+      return configuredSocketUrl.replace(/\/+$/, '');
+    }
+
     try {
       return new URL(apiClient.defaults.baseURL).origin;
     } catch {
@@ -255,10 +260,18 @@ export default function CanvasPage() {
   useEffect(() => {
     if (!canvasId || canvasId === 'new') return;
 
-    const effectiveClerkId = userId || import.meta.env.VITE_DEV_CLERK_ID || '';
-    if (!effectiveClerkId) return;
+    const isDevBypassSession =
+      import.meta.env.DEV &&
+      import.meta.env.VITE_USE_DEV_AUTH_BYPASS === 'true' &&
+      import.meta.env.VITE_DEV_CLERK_ID;
+
+    // Wait for the backend user profile before opening collaboration sockets.
+    if (!isDevBypassSession && !currentUserProfile.userDbId) {
+      return;
+    }
 
     let isCancelled = false;
+    let activeSocket = null;
 
     const hydratePresence = async () => {
       try {
@@ -277,84 +290,124 @@ export default function CanvasPage() {
 
     hydratePresence();
 
-    const socket = io(socketServerOrigin, {
-      withCredentials: true,
-      transports: ['websocket'],
-    });
+    const initSocket = async () => {
+      const isDevBypass =
+        import.meta.env.DEV &&
+        import.meta.env.VITE_USE_DEV_AUTH_BYPASS === 'true' &&
+        import.meta.env.VITE_DEV_CLERK_ID;
 
-    socketRef.current = socket;
-
-    socket.on('connect', () => {
-      socket.emit('join_board', canvasId, effectiveClerkId);
-    });
-
-    socket.on('presence_updated', (sessions) => {
       if (isCancelled) return;
-      const safeSessions = Array.isArray(sessions) ? sessions : [];
-      setOnlineUsers(safeSessions.map(mapSessionToOnlineUser));
-      setCollaboratorCursors(mapSessionsToCursorState(safeSessions, socket.id));
 
-      const mySession = safeSessions.find((session) => {
-        const sessionSocketId = String(session?.socketId || '');
-        const sessionUserId = String(session?.userId || '');
-        const socketMatch = sessionSocketId && sessionSocketId === socket.id;
-        const userMatch = currentUserProfile.userDbId && sessionUserId === String(currentUserProfile.userDbId);
-        return socketMatch || userMatch;
-      });
+      const socket = io(socketServerOrigin, {
+        withCredentials: true,
+        transports: ['websocket'],
+        auth: async (cb) => {
+          if (isDevBypass) {
+            cb({
+              devClerkId: import.meta.env.VITE_DEV_CLERK_ID,
+              ...(import.meta.env.VITE_DEV_AUTH_SHARED_SECRET
+                ? { devAuthSecret: import.meta.env.VITE_DEV_AUTH_SHARED_SECRET }
+                : {}),
+            });
+            return;
+          }
 
-      if (mySession?.color || mySession?.fullName || mySession?.userAvatar) {
-        setCurrentUserProfile((prev) => ({
-          ...prev,
-          fullName: mySession?.fullName || prev.fullName,
-          avatar: mySession?.userAvatar || prev.avatar,
-          color: mySession?.color || prev.color,
-        }));
-      }
-    });
-
-    socket.on('canvas_state_updated', ({ nodes: incomingNodes, edges: incomingEdges }) => {
-      if (isCancelled) return;
-      if (!Array.isArray(incomingNodes) || !Array.isArray(incomingEdges)) return;
-
-      skipRealtimeEmitRef.current = true;
-      setCanvasState({
-        nodes: incomingNodes,
-        edges: incomingEdges,
-      });
-    });
-
-    socket.on('collaborator_cursor', ({ socketId, cursor, username, color }) => {
-      if (isCancelled || !socketId || socketId === socket.id || !cursor) return;
-
-      setCollaboratorCursors((prev) => ({
-        ...prev,
-        [socketId]: {
-          cursor,
-          name: username || 'Collaborator',
-          color: color || '#2563eb',
+          try {
+            const freshToken = await getToken({ skipCache: true });
+            cb(freshToken ? { token: freshToken } : {});
+          } catch {
+            cb({});
+          }
         },
-      }));
-    });
-
-    socket.on('user_left', ({ socketId }) => {
-      if (isCancelled || !socketId) return;
-
-      setCollaboratorCursors((prev) => {
-        const next = { ...prev };
-        delete next[socketId];
-        return next;
       });
-    });
 
-    socket.on('collaboration_error', (payload) => {
-      if (isCancelled) return;
-      if (payload?.message) {
-        setInviteStatus(payload.message);
-      }
-    });
+      activeSocket = socket;
+      socketRef.current = socket;
+
+      socket.on('connect', () => {
+        setInviteStatus('');
+        socket.emit('join_board', canvasId);
+      });
+
+      socket.on('connect_error', (error) => {
+        if (isCancelled) return;
+        const message = error?.message || 'Realtime connection failed.';
+        setInviteStatus(message);
+      });
+
+      socket.on('presence_updated', (sessions) => {
+        if (isCancelled) return;
+        const safeSessions = Array.isArray(sessions) ? sessions : [];
+        setOnlineUsers(safeSessions.map(mapSessionToOnlineUser));
+        setCollaboratorCursors(mapSessionsToCursorState(safeSessions, socket.id));
+
+        const mySession = safeSessions.find((session) => {
+          const sessionSocketId = String(session?.socketId || '');
+          const sessionUserId = String(session?.userId || '');
+          const socketMatch = sessionSocketId && sessionSocketId === socket.id;
+          const userMatch = currentUserProfile.userDbId && sessionUserId === String(currentUserProfile.userDbId);
+          return socketMatch || userMatch;
+        });
+
+        if (mySession?.color || mySession?.fullName || mySession?.userAvatar) {
+          setCurrentUserProfile((prev) => ({
+            ...prev,
+            fullName: mySession?.fullName || prev.fullName,
+            avatar: mySession?.userAvatar || prev.avatar,
+            color: mySession?.color || prev.color,
+          }));
+        }
+      });
+
+      socket.on('canvas_state_updated', ({ nodes: incomingNodes, edges: incomingEdges }) => {
+        if (isCancelled) return;
+        if (!Array.isArray(incomingNodes) || !Array.isArray(incomingEdges)) return;
+
+        skipRealtimeEmitRef.current = true;
+        setCanvasState({
+          nodes: incomingNodes,
+          edges: incomingEdges,
+        });
+      });
+
+      socket.on('collaborator_cursor', ({ socketId, cursor, username, color }) => {
+        if (isCancelled || !socketId || socketId === socket.id || !cursor) return;
+
+        setCollaboratorCursors((prev) => ({
+          ...prev,
+          [socketId]: {
+            cursor,
+            name: username || 'Collaborator',
+            color: color || '#2563eb',
+          },
+        }));
+      });
+
+      socket.on('user_left', ({ socketId }) => {
+        if (isCancelled || !socketId) return;
+
+        setCollaboratorCursors((prev) => {
+          const next = { ...prev };
+          delete next[socketId];
+          return next;
+        });
+      });
+
+      socket.on('collaboration_error', (payload) => {
+        if (isCancelled) return;
+        if (payload?.message) {
+          setInviteStatus(payload.message);
+        }
+      });
+    };
+
+    initSocket();
 
     return () => {
       isCancelled = true;
+      const socket = activeSocket || socketRef.current;
+
+      if (!socket) return;
 
       try {
         socket.emit('leave_board', canvasId);
@@ -375,7 +428,7 @@ export default function CanvasPage() {
     mapSessionsToCursorState,
     setCanvasState,
     socketServerOrigin,
-    userId,
+    getToken,
   ]);
 
   useEffect(() => {

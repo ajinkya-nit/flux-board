@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { ReactNode } from "react";
-import clerkIcon from "../assets/clerkicon.svg";
-import javascriptIcon from "../assets/javascripticon.svg";
+import clerkIcon from "../../assets/clerkicon.svg";
+import javascriptIcon from "../../assets/javascripticon.svg";
 
 interface TechLogoProps {
   name: string;

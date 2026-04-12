@@ -1,11 +1,8 @@
-import dotenv from 'dotenv';
 import http from 'http';
 import connectDB from './db/index.js';
 import app from './app.js';
 import { setupSocketIO } from './utils/socket.js';
 import './utils/cloudinary.js'; // Initialize Cloudinary with env vars
-
-dotenv.config({ path: '../.env' });
 
 // Validate Cloudinary configuration
 const validateCloudinary = () => {
@@ -21,6 +18,9 @@ const validateCloudinary = () => {
 
 const server = http.createServer(app); //* Create HTTP server for Socket.io
 const port = process.env.PORT || 5000;
+const host = process.env.HOST || '0.0.0.0';
+const publicBaseUrl = (process.env.PUBLIC_BASE_URL || `http://localhost:${port}`).replace(/\/$/, '');
+const socketBaseUrl = publicBaseUrl.replace(/^http/i, 'ws');
 
 //* Validate Cloudinary configuration
 validateCloudinary();
@@ -41,10 +41,10 @@ setupSocketIO(server);
 
 
 //* START SERVER
-server.listen(port, () => {
+server.listen(port, host, () => {
   console.log("━".repeat(50));
   console.log("✅ Clerk Middleware Loaded");
-  console.log(`🚀 Server running on http://localhost:${port}`);
-  console.log(`🔌 Socket.io running on ws://localhost:${port}`);
+  console.log(`🚀 Server running on ${publicBaseUrl}`);
+  console.log(`🔌 Socket.io running on ${socketBaseUrl}`);
   console.log("━".repeat(50));
 });

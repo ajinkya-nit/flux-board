@@ -14,6 +14,8 @@ const pickFirstNonEmpty = (...values) => {
     return '';
 };
 
+const escapeRegex = (value = '') => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const extractProfileFromSessionClaims = (sessionClaims = {}) => {
     const fullNameFromParts = [sessionClaims?.given_name, sessionClaims?.family_name]
         .filter(Boolean)
@@ -185,8 +187,10 @@ export const searchUsers = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Search term is required");
     }
 
+    const normalizedSearchTerm = escapeRegex(searchTerm.trim());
+
     const users = await User.find({
-        fullName: { $regex: searchTerm, $options: 'i' }
+        fullName: { $regex: normalizedSearchTerm, $options: 'i' }
     }).select('_id fullName avatar collaborationId').limit(20);
 
     res.status(200).json(

@@ -1,4 +1,4 @@
-import React from "react";
+
 import LandingNavbar from "../components/landing-page-comp/LandingNavbar.jsx";
 import { NoteBoard } from "../components/NoteBoard.jsx";
 import BentoGrid from "../components/landing-page-comp/BentoGrid.js";

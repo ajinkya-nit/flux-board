@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MdKeyboardArrowDown } from "react-icons/md";
 import { TiPlus } from "react-icons/ti";
 import { useNavigate } from "react-router-dom";
@@ -63,7 +63,6 @@ function Workspace() {
 
     try {
       await apiClient.delete(`/boards/${boardId}`);
-      console.log("✅ Board deleted successfully");
       setBoards((prevBoards) =>
         prevBoards.filter((board) => board._id !== boardId),
       );

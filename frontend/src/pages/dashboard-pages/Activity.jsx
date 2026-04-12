@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useAuthenticatedApi } from '../../hooks/useAuthenticatedApi.js';
-import { motion } from 'motion/react';
+import { motion as Motion } from 'motion/react';
 import { 
   Clock, 
   Plus, 
@@ -189,7 +189,7 @@ function Activity() {
           </button>
           
           {showBoardFilter && (
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
@@ -220,7 +220,7 @@ function Activity() {
                   {board.title}
                 </button>
               ))}
-            </motion.div>
+            </Motion.div>
           )}
         </div>
 
@@ -235,7 +235,7 @@ function Activity() {
           </button>
           
           {showActionFilter && (
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
@@ -266,7 +266,7 @@ function Activity() {
                   {config.label}
                 </button>
               ))}
-            </motion.div>
+            </Motion.div>
           )}
         </div>
 
@@ -280,7 +280,7 @@ function Activity() {
         </select>
       </div>
 
-      {/* Activities */}
+      //activitiess
       <div className="space-y-6">
         {filteredActivities.length === 0 ? (
           <div className="text-center py-12">
@@ -299,7 +299,7 @@ function Activity() {
                 <div className="h-px flex-1 bg-gray-200"></div>
               </div>
 
-              {/* Activity Items */}
+              //Activity items
               <div className="space-y-2">
                 {dayActivities.map((activity) => {
                   const config = ACTION_CONFIG[activity.action] || {
@@ -310,7 +310,7 @@ function Activity() {
                   const Icon = config.icon;
 
                   return (
-                    <motion.div
+                    <Motion.div
                       key={activity._id}
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
@@ -321,7 +321,7 @@ function Activity() {
                         <Icon className="w-5 h-5" />
                       </div>
 
-                      {/* Content */}
+                     //content
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-4">
                           <div>
@@ -354,7 +354,7 @@ function Activity() {
                           })}
                         </span>
                       </div>
-                    </motion.div>
+                    </Motion.div>
                   );
                 })}
               </div>

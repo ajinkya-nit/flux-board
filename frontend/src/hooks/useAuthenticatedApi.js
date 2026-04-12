@@ -18,6 +18,10 @@ export const useAuthenticatedApi = () => {
                 ) {
                     config.headers['x-dev-clerk-id'] = import.meta.env.VITE_DEV_CLERK_ID;
 
+                    if (import.meta.env.VITE_DEV_AUTH_SHARED_SECRET) {
+                        config.headers['x-dev-auth-secret'] = import.meta.env.VITE_DEV_AUTH_SHARED_SECRET;
+                    }
+
                     if (import.meta.env.VITE_DEV_EMAIL) {
                         config.headers['x-dev-email'] = import.meta.env.VITE_DEV_EMAIL;
                     }

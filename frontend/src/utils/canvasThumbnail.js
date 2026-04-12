@@ -3,6 +3,14 @@ const THUMBNAIL_HEIGHT = 450;
 const NOTE_FALLBACK_WIDTH = 220;
 const NOTE_FALLBACK_HEIGHT = 220;
 
+//* How will this work??
+//*-->it will take the react flow /canvas data
+//*-->Draw it on a hidden canvas element
+//*-->Convert it into  an image and return the data URL of that image
+
+
+
+
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion as Motion, AnimatePresence } from 'motion/react';
 import { MousePointer2 } from 'lucide-react';
 
@@ -79,7 +79,7 @@ export const NoteBoard = () => {
 
   return (
     <div className="relative w-full max-w-full h-[600px] bg-white rounded-xl border border-gray-100 shadow-2xl overflow-hidden font-sans select-none">
-      {/* Header */}
+      //headers
       <div className="absolute top-0 left-0 right-0 h-10 flex items-center justify-between px-4 border-b border-gray-50 bg-white/80 backdrop-blur-sm z-20">
         <div className="flex gap-1.5">
           <div className="w-3 h-3 rounded-full bg-[#FF5F57]" />
@@ -92,7 +92,7 @@ export const NoteBoard = () => {
         <div className="w-12" /> {/* Spacer */}
       </div>
 
-      {/* Board Content */}
+      //board content with notes and cursors
       <div className="absolute inset-0 pt-10">
         {INITIAL_NOTES.map((note) => (
           <Motion.div
@@ -115,8 +115,7 @@ export const NoteBoard = () => {
             </div>
           </Motion.div>
         ))}
-
-        {/* Animated Cursors */}
+        // Cursors with user names and action states
         <AnimatePresence>
           {cursors.map((cursor) => (
             <Motion.div
@@ -153,8 +152,7 @@ export const NoteBoard = () => {
                     />
                   )}
                 </div>
-                
-                {/* Status Bubble */}
+
                 <AnimatePresence>
                   {actionState !== 'idle' && (
                     <Motion.div
@@ -174,7 +172,7 @@ export const NoteBoard = () => {
         </AnimatePresence>
       </div>
 
-      {/* Background Subtle Grid or Texture */}
+      //background grid overlay
       <div className="absolute inset-0 pointer-events-none opacity-[0.03]" 
            style={{ backgroundImage: 'radial-gradient(#000 1px, transparent 1px)', backgroundSize: '40px 40px' }} 
       />
