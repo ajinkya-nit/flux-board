@@ -3,27 +3,26 @@ import { BsFillGrid1X2Fill } from "react-icons/bs";
 
 function BrowseTemplateCard() {
   return (
-    <div className="flex flex-col items-center justify-center text-center 
-                    border-2 border-dashed border-gray-300 
-                    rounded-2xl flex-1 min-w-0
-                    hover:bg-gray-50 transition cursor-pointer" style={{flex: '0 1 calc(33.333% - 11px)'}}>
-
-      {/* Icon Circle */}
-      <div className="w-14 h-14 flex items-center justify-center 
-                      rounded-full bg-white border shadow-sm mb-4">
-        <BsFillGrid1X2Fill size={20} className="text-gray-700" />
+    <div
+      className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm hover:shadow-md transition cursor-pointer flex-1 min-w-0 relative flex flex-col"
+      style={{flex: '0 1 calc(33.333% - 11px)'}}
+    >
+      {/* Icon Section - matches image height in CardView */}
+      <div className="relative w-full h-32 flex items-center justify-center bg-gray-50 rounded-lg mb-3">
+        <div className="w-14 h-14 flex items-center justify-center rounded-full bg-white border border-gray-200 shadow-sm">
+          <BsFillGrid1X2Fill size={20} className="text-gray-700" />
+        </div>
       </div>
 
-      {/* Title */}
-      <h3 className="text-sm font-semibold text-gray-900">
-        Browse Templates
-      </h3>
-
-      {/* Subtitle */}
-      <p className="text-xs text-gray-500 mt-1">
-        Start from a pre-made canvas
-      </p>
-
+      {/* Text Section - matches CardView metadata */}
+      <div className="text-center">
+        <h3 className="text-sm font-semibold text-gray-900">
+          Browse Templates
+        </h3>
+        <p className="text-xs text-gray-500 mt-1">
+          Start from a pre-made canvas
+        </p>
+      </div>
     </div>
   )
 }

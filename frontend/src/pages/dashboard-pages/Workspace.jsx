@@ -115,7 +115,7 @@ function Workspace() {
   }, [loadAllBoards]);
 
   return (
-    <div className="p-6 border-t border-gray-200 shadow h-full">
+    <div className="p-6 min-h-full pb-10">
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-5xl font-bold">Your Canvases</h1>
@@ -189,7 +189,7 @@ function Workspace() {
           <div className="loader"></div>
         </div>
       ) : (
-        <div className="flex gap-4 mx-4 flex-wrap h-full">
+        <div className="flex gap-4 mx-4 flex-wrap content-start pb-8">
           {getSortedBoards().map((board) => (
             <CardView
               key={board._id}

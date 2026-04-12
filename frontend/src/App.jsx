@@ -4,7 +4,6 @@ import "./App.css";
 import LandingPage from "./pages/LandingPage.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Workspace from "./pages/dashboard-pages/Workspace.jsx";
-import Archived from "./pages/dashboard-pages/Archived.jsx";
 import CanvasPage from "./pages/CanvasPage.jsx";
 import { useUserSync } from "./hooks/useUserSync.js";
 import Activity from "./pages/dashboard-pages/Activity.jsx";
@@ -19,7 +18,6 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />}>
           <Route index element={<Workspace />} />
           <Route path="workspace" element={<Workspace />} />
-          <Route path="archived" element={<Archived />} />
           <Route path="activity" element={<Activity />} />
         </Route>
         <Route path="/dashboard/canvas/new" element={<ReactFlowProvider><CanvasPage /></ReactFlowProvider>} />
