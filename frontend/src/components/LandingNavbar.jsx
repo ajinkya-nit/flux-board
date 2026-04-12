@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { useAuth, useUser, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { BlinkBlur } from "react-loading-indicators"
+import logo from "../assets/logofluxboard.svg";
 
 function LandingNavbar() {
   const { user, isLoaded } = useUser()
@@ -21,9 +22,9 @@ function LandingNavbar() {
 
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-between mx-4 my-4">
-        <div className="flex flex-row">
-          <h1 className="flex architects-daughter-regular text-3xl font-bold">Flux Board</h1>
+      <div className="flex items-center justify-between w-full h-18 px-4">
+        <div className="flex flex-row h-full items-center overflow-hidden">
+          <h1 className="text-xl font-semibold">Flux Board</h1>
         </div>
         <div className="scale-75">
           <BlinkBlur color="#193CB8" size="small" text="" textColor=""/>
@@ -33,9 +34,9 @@ function LandingNavbar() {
   }
 
   return (
-    <div className="flex items-center justify-between mx-4 my-4">
-        <div className="flex flex-row">
-            <h1 className="flex architects-daughter-regular text-3xl font-bold">Flux Board</h1>
+    <div className="flex items-center justify-between w-full h-18 px-4">
+      <div className="flex flex-row h-full items-center overflow-hidden">
+        <img src={logo} alt="Flux Board Logo" className="h-full object-contain"/>
         </div>
         <div className="flex flex-row items-center gap-3">
           {!user ? (
@@ -43,7 +44,7 @@ function LandingNavbar() {
               <SignInButton mode="modal">
                 <button className="relative group overflow-hidden font-bold px-2 py-1 mx-4 my-1 manrope-variable cursor-pointer">
                     <span className="relative z-10 px-2 py-1 text-[18px] manrope-variable">Log In</span>
-                    <span className="absolute left-0 bottom-1 h-[2px] w-full bg-[#0058BC] transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-out z-0"></span>
+                    <span className="absolute left-0 bottom-1 h-0.5 w-full bg-[#0058BC] transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-out z-0"></span>
                 </button>
               </SignInButton>
               <SignUpButton mode="modal">

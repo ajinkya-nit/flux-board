@@ -1,32 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlow, Background, Controls, MiniMap, useReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css'; 
-import { MousePointer2, Hand, StickyNote, Type, Trash2, UserPlus, X, Copy } from 'lucide-react';
 import { useBoardStore } from '../lib/zustand.js';
 import StickyNode from '../components/StickyNote';
-import OnlineUsers from '../components/OnlineUsers';
-import { UserButton, useAuth } from '@clerk/react';
-import { PiNotePencil } from "react-icons/pi";
+import { useAuth } from '@clerk/react';
 import { useParams } from 'react-router-dom';
 import { useAuthenticatedApi } from '../hooks/useAuthenticatedApi.js';
 import { buildThumbnailFromCanvasState } from '../utils/canvasThumbnail.js';
 import { io } from 'socket.io-client';
-
-const COLORS = [
-  { name: 'Yellow', hex: '#fef08a' }, // Tailwind yellow-200
-  { name: 'Blue', hex: '#bfdbfe' },   // Tailwind blue-200
-  { name: 'Green', hex: '#bbf7d0' },  // Tailwind green-200
-  { name: 'Pink', hex: '#fbcfe8' },   // Tailwind pink-200
-  { name: 'Purple', hex: '#e9d5ff' }, // Tailwind purple-200
-];
-
-const FONTS = [
-  { name: 'Inter', family: "'Inter', sans-serif" },
-  { name: 'Poppins', family: "'Poppins', sans-serif" },
-  { name: 'Merriweather', family: "'Merriweather', serif" },
-  { name: 'Fira Sans', family: "'Fira Sans', sans-serif" },
-  { name: 'Caveat', family: "'Caveat', cursive" },
-];
+import CanvasHeader from '../components/canvas-page-comp/CanvasHeader';
+import CanvasToolbar from '../components/canvas-page-comp/CanvasToolbar';
+import CollaboratorCursorsLayer from '../components/canvas-page-comp/CollaboratorCursorsLayer';
+import CanvasLoadingOverlay from '../components/canvas-page-comp/CanvasLoadingOverlay';
+import { COLORS, FONTS } from '../components/canvas-page-comp/constants';
 
 export default function CanvasPage() {
   const { canvasId } = useParams();
@@ -563,115 +549,25 @@ export default function CanvasPage() {
 
   return (
     <div className="w-screen h-screen bg-gray-50 overflow-hidden" onMouseMove={handleCanvasMouseMove}>
-      
-      <div className="absolute top-0 left-0 w-full p-4 flex justify-between z-10 pointer-events-none">
-        <div className="flex items-center gap-3 pointer-events-auto">
-          <div className="relative" ref={inviteMenuRef}>
-            <button
-              type="button"
-              onClick={() => setIsInviteMenuOpen((prev) => !prev)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/95 backdrop-blur-lg border border-gray-200/80 shadow-sm text-sm font-medium text-gray-700 hover:bg-white transition-all duration-200"
-            >
-              <UserPlus size={16} />
-              Invite
-            </button>
-
-            {isInviteMenuOpen && (
-              <div className="absolute top-12 left-0 w-80 rounded-xl border border-gray-200 bg-white shadow-xl p-3 z-30">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-gray-900">Invite Collaborator</h3>
-                  <button
-                    type="button"
-                    onClick={() => setIsInviteMenuOpen(false)}
-                    className="p-1 rounded hover:bg-gray-100 text-gray-500"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-
-                <p className="text-xs text-gray-600 mt-2">
-                  Share your collaboration ID, or enter someone else's collaboration ID below.
-                </p>
-
-                <div className="mt-2 flex items-center gap-2">
-                  <div className="flex-1 text-xs px-2 py-1.5 rounded border border-gray-200 bg-gray-50 text-gray-700 truncate">
-                    {myCollaborationId || 'Loading collaboration ID...'}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!myCollaborationId}
-                    onClick={handleCopyMyCollaborationId}
-                    className="p-2 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-                    title="Copy your collaboration ID"
-                  >
-                    <Copy size={14} />
-                  </button>
-                </div>
-
-                <div className="mt-3">
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Collaborator ID
-                  </label>
-                  <input
-                    type="text"
-                    value={inviteInput}
-                    onChange={(event) => setInviteInput(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        handleInviteCollaborator();
-                      }
-                    }}
-                    placeholder="Paste collaboration ID or user ID"
-                    className="w-full px-2.5 py-2 rounded border border-gray-300 text-sm text-gray-800 outline-none focus:border-blue-400"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleInviteCollaborator}
-                  className="mt-3 w-full py-2 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors"
-                >
-                  Add To Board
-                </button>
-
-                {!!inviteStatus && (
-                  <p className="mt-2 text-xs text-gray-600">{inviteStatus}</p>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center bg-white/95 backdrop-blur-lg rounded-lg shadow-sm border border-gray-200/80 px-3 gap-2 py-2 hover:shadow-md hover:bg-white transition-all duration-200" style={{ boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.05)' }}>
-            <button
-              type="button"
-              onClick={handleTitleChange}
-              disabled={isSavingTitle}
-              className="text-gray-600 hover:text-gray-800 disabled:opacity-50 cursor-pointer"
-              title="Save title"
-            >
-              <PiNotePencil size={18} />
-            </button>
-            <input
-              type="text"
-              value={TitleChange}
-              onChange={(e) => setTitleChange(e.target.value)}
-              onBlur={() => setTitleChange(canvasTitle)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  handleTitleChange();
-                }
-              }}
-              className="text-sm font-semibold text-gray-900 bg-transparent outline-none"
-            />
-          </div>
-        </div>
-        <div className="flex items-center gap-4 pointer-events-auto">
-          <OnlineUsers users={onlineUsers} />
-          <UserButton afterSignOutUrl="/" />
-        </div>
-      </div>
+      <CanvasHeader
+        inviteMenuProps={{
+          inviteMenuRef,
+          isInviteMenuOpen,
+          setIsInviteMenuOpen,
+          myCollaborationId,
+          onCopyMyCollaborationId: handleCopyMyCollaborationId,
+          inviteInput,
+          setInviteInput,
+          onInviteCollaborator: handleInviteCollaborator,
+          inviteStatus,
+        }}
+        titleInput={TitleChange}
+        setTitleInput={setTitleChange}
+        canvasTitle={canvasTitle}
+        onSaveTitle={handleTitleChange}
+        isSavingTitle={isSavingTitle}
+        onlineUsers={onlineUsers}
+      />
 
       <ReactFlow
         nodes={nodes}
@@ -692,140 +588,26 @@ export default function CanvasPage() {
         <MiniMap zoomable pannable nodeColor={(node) => node.data?.color || '#ccc'} />
       </ReactFlow>
 
-      <div className="absolute inset-0 z-20 pointer-events-none">
-        {Object.entries(collaboratorCursors).map(([socketId, cursorData]) => {
-          const screenCursor = getScreenCursorPosition(cursorData.cursor);
-          if (!screenCursor) return null;
+      <CollaboratorCursorsLayer
+        collaboratorCursors={collaboratorCursors}
+        getScreenCursorPosition={getScreenCursorPosition}
+      />
 
-          return (
-            <div
-              key={socketId}
-              className="absolute"
-              style={{
-                transform: `translate(${screenCursor.x}px, ${screenCursor.y}px)`,
-              }}
-            >
-              <div className="-translate-x-1 -translate-y-1">
-                <MousePointer2
-                  size={16}
-                  style={{ color: cursorData.color || '#2563eb', fill: cursorData.color || '#2563eb' }}
-                />
-                <div
-                  className="mt-1 px-2 py-0.5 text-[10px] rounded text-white shadow"
-                  style={{ backgroundColor: cursorData.color || '#2563eb' }}
-                >
-                  {cursorData.name}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <CanvasLoadingOverlay isLoadingCanvas={isLoadingCanvas} />
 
-      {isLoadingCanvas && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-          <div className="px-4 py-2 rounded-lg bg-white/90 border border-gray-200 shadow text-sm text-gray-700">
-            Loading canvas...
-          </div>
-        </div>
-      )}
-
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10 flex flex-col items-center gap-3">
-        {activeTool === 'sticky' && (
-          <div className="bg-white px-3 py-2 rounded-xl shadow-lg border border-gray-100 flex gap-2">
-            {COLORS.map((color) => (
-              <button
-                key={color.name}
-                onClick={() => setSelectedColor(color.hex)}
-                className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${
-                  selectedColor === color.hex ? 'border-gray-800 scale-110' : 'border-transparent shadow-inner'
-                }`}
-                style={{ backgroundColor: color.hex }}
-                title={`Select ${color.name}`}
-              />
-            ))}
-          </div>
-        )}
-
-        {activeTool === 'text' && (
-          <div className="bg-white px-3 py-2 rounded-xl shadow-lg border border-gray-100 flex items-center gap-2">
-            {FONTS.map((font) => (
-              <button
-                key={font.name}
-                onClick={() => {
-                  setSelectedFontFamily(font.family);
-                  applyFontToSelectedStickyNote(font.family);
-                }}
-                className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${
-                  selectedFontFamily === font.family
-                    ? 'border-gray-800 bg-gray-100 text-gray-900'
-                    : 'border-gray-200 text-gray-700 hover:bg-gray-50'
-                }`}
-                style={{ fontFamily: font.family }}
-                title={`Use ${font.name}`}
-              >
-                {font.name}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="bg-white shadow-xl border border-gray-200 rounded-full px-3 py-2 flex items-center gap-1">
-          <ToolButton
-            icon={<MousePointer2 size={20} />}
-            isActive={activeTool === 'pointer'}
-            onClick={() => setActiveTool('pointer')}
-            tooltip="Select (V)"
-          />
-
-          <ToolButton
-            icon={<Hand size={20} />}
-            isActive={activeTool === 'hand'}
-            onClick={() => setActiveTool('hand')}
-            tooltip="Pan (H)"
-          />
-
-          <div className="w-px h-6 bg-gray-200 mx-1"></div>
-
-          <ToolButton
-            icon={<StickyNote size={20} />}
-            isActive={activeTool === 'sticky'}
-            onClick={() => setActiveTool('sticky')}
-            tooltip="Sticky Note (S)"
-          />
-
-          <ToolButton
-            icon={<Type size={20} />}
-            isActive={activeTool === 'text'}
-            onClick={() => setActiveTool('text')}
-            tooltip="Text (T)"
-          />
-
-          <ToolButton
-            icon={<Trash2 size={20} />}
-            isActive={false}
-            onClick={() => deleteSelectedStickyNote()}
-            tooltip="Delete Selected Note (Del)"
-          />
-        </div>
-      </div>
+      <CanvasToolbar
+        activeTool={activeTool}
+        setActiveTool={setActiveTool}
+        selectedColor={selectedColor}
+        setSelectedColor={setSelectedColor}
+        selectedFontFamily={selectedFontFamily}
+        setSelectedFontFamily={setSelectedFontFamily}
+        applyFontToSelectedStickyNote={applyFontToSelectedStickyNote}
+        deleteSelectedStickyNote={deleteSelectedStickyNote}
+        colors={COLORS}
+        fonts={FONTS}
+      />
 
     </div>
-  );
-}
-
-function ToolButton({ icon, isActive, onClick, tooltip }) {
-  return (
-    <button
-      onClick={onClick}
-      title={tooltip}
-      className={`p-2.5 rounded-full transition-colors flex items-center justify-center ${
-        isActive
-          ? 'bg-blue-100 text-blue-700'
-          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-      }`}
-    >
-      {icon}
-    </button>
   );
 }

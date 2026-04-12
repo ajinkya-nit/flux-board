@@ -1,5 +1,5 @@
-const THUMBNAIL_WIDTH = 1200;
-const THUMBNAIL_HEIGHT = 675;
+const THUMBNAIL_WIDTH = 800;
+const THUMBNAIL_HEIGHT = 450;
 const NOTE_FALLBACK_WIDTH = 220;
 const NOTE_FALLBACK_HEIGHT = 220;
 
@@ -77,7 +77,7 @@ export function buildThumbnailFromCanvasState(nodes, edges) {
   const safeEdges = Array.isArray(edges) ? edges : [];
 
   if (safeNodes.length === 0) {
-    return canvas.toDataURL('image/jpeg', 0.95);
+    return canvas.toDataURL('image/jpeg', 0.82);
   }
 
   const normalizedNodes = safeNodes.map((node) => {
@@ -175,5 +175,5 @@ export function buildThumbnailFromCanvasState(nodes, edges) {
     drawWrappedText(ctx, node.text, textX, textY, textMaxWidth, textMaxHeight, lineHeight, maxLines);
   });
 
-  return canvas.toDataURL('image/jpeg', 0.95);
+  return canvas.toDataURL('image/jpeg', 0.82);
 }

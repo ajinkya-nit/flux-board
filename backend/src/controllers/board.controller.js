@@ -239,8 +239,15 @@ export const updateBoard = asyncHandler(async (req, res) => {
     if (!user) {
         throw new ApiError(404, 'User not found');
     }
-    if (board.owner.toString() !== user._id.toString()) {
-        throw new ApiError(403, 'Only owner can update board');
+
+    const isOwner = board.owner.toString() === user._id.toString();
+    const collaboratorEntry = board.collaborators.find(
+        (collaborator) => collaborator.userId?.toString() === user._id.toString()
+    );
+    const canCollaboratorEdit = collaboratorEntry && collaboratorEntry.role !== 'viewer';
+
+    if (!isOwner && !canCollaboratorEdit) {
+        throw new ApiError(403, 'Only owner or editor collaborators can update board');
     }
 
     const previousNodes = Array.isArray(board.nodes) ? toPlainObject(board.nodes) : [];
@@ -499,12 +506,15 @@ export const updateBoardThumbnail = asyncHandler(async (req, res) => {
     if (!user) {
         throw new ApiError(404, 'User not found');
     }
-    
-    const isOwner = board.owner.toString() === user._id.toString();
-    const isCollaborator = board.collaborators.some(c => c.userId.toString() === user._id.toString());
 
-    if (!isOwner && !isCollaborator) {
-        throw new ApiError(403, 'Not authorized to update thumbnail');
+    const isOwner = board.owner.toString() === user._id.toString();
+    const collaboratorEntry = board.collaborators.find(
+        (collaborator) => collaborator.userId?.toString() === user._id.toString()
+    );
+    const canCollaboratorEdit = collaboratorEntry && collaboratorEntry.role !== 'viewer';
+
+    if (!isOwner && !canCollaboratorEdit) {
+        throw new ApiError(403, 'Only owner or editor collaborators can update thumbnail');
     }
 
     const previousThumbnailPublicId = board.thumbnailPublicId || getCloudinaryPublicIdFromUrl(board.thumbnail);

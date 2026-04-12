@@ -1,12 +1,15 @@
 import React from "react";
 import LandingNavbar from "../components/LandingNavbar.jsx";
 import { NoteBoard } from "../components/NoteBoard.jsx";
+import BentoGrid from "../components/BentoGrid.js";
+import TechStack from "../components/TechStack.js";
+import Footer from "../components/Footer.tsx";
 
 function LandingPage() {
   return (
     <div className="min-h-screen">
       <LandingNavbar />
-      <div className="bg-blue-100 flex flex-col items-center">
+      <div className="bg-blue-100 flex flex-col items-center gap-0">
         <div className="bg-blue-100 text-center h-[80vh] w-full flex flex-col justify-center items-center">
           <h1 className="text-7xl font-bold">Think outside the box.</h1>
           <h1 className="text-8xl font-bold text-blue-800 mt-2">
@@ -21,8 +24,17 @@ function LandingPage() {
             </button>
           </div>
         </div>
-        <div className="w-full max-w-6xl px-6 py-12 overflow-hidden">
-          <NoteBoard/>
+        <div className="w-full max-w-6xl px-6 py-4 md:py-6 overflow-hidden">
+          <NoteBoard />
+        </div>
+        <div className="transform scale-85">
+          <BentoGrid />
+        </div>
+        <div className="w-full">
+          <TechStack />
+        </div>
+        <div className="w-full">
+          <Footer />
         </div>
       </div>
     </div>
