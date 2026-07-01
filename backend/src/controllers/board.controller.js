@@ -4,6 +4,7 @@ import ApiResponse from '../utils/ApiResponse.js';
 import { Board } from '../models/board.model.js';
 import { User } from '../models/user.model.js';
 import { Activity } from '../models/activity.model.js';
+import { CollaborationRequest } from '../models/collaborationRequest.model.js';
 import { v2 as cloudinary } from 'cloudinary';
 import { requireClerkId } from '../utils/auth.js';
 import mongoose from 'mongoose';
@@ -368,7 +369,7 @@ export const addCollaborator = asyncHandler(async (req, res) => {
         throw new ApiError(404, 'User not found');
     }
     if (board.owner.toString() !== user._id.toString()) {
-        throw new ApiError(403, 'Only owner can add collaborators');
+        throw new ApiError(403, 'Only owner can send collaboration requests');
     }
 
     const collaborator = await resolveCollaboratorUser(collaboratorId);
@@ -386,33 +387,111 @@ export const addCollaborator = asyncHandler(async (req, res) => {
         throw new ApiError(409, 'User is already a collaborator');
     }
 
-    board.collaborators.push({ userId: collaborator._id, role: 'editor' });
-    await board.save();
-
-    if (!collaborator.sharedBoards.some(id => id.toString() === board._id.toString())) {
-        collaborator.sharedBoards.push(board._id);
+    // Check if a pending request already exists
+    const existingRequest = await CollaborationRequest.findOne({
+        boardId: board._id,
+        receiverId: collaborator._id,
+        status: 'pending'
+    });
+    
+    if (existingRequest) {
+        throw new ApiError(409, 'A pending collaboration request has already been sent to this user');
     }
-    await collaborator.save();
+
+    // Create a new request instead of adding them immediately
+    await CollaborationRequest.create({
+        boardId: board._id,
+        senderId: user._id,
+        receiverId: collaborator._id,
+        status: 'pending'
+    });
+
+    res.status(200).json(
+        new ApiResponse(200, {}, 'Invite request sent successfully')
+    );
+});
+
+export const getPendingRequests = asyncHandler(async (req, res) => {
+    const clerkId = requireClerkId(req);
+    const user = await User.findOne({ clerkId });
+    if (!user) throw new ApiError(404, 'User not found');
+
+    const requests = await CollaborationRequest.find({
+        receiverId: user._id,
+        status: 'pending'
+    })
+    .populate('senderId', 'fullName avatar')
+    .populate('boardId', 'title')
+    .sort({ createdAt: -1 });
+
+    res.status(200).json(
+        new ApiResponse(200, requests, 'Pending requests fetched successfully')
+    );
+});
+
+export const respondToRequest = asyncHandler(async (req, res) => {
+    const { requestId } = req.params;
+    const { accept } = req.body;
+    const clerkId = requireClerkId(req);
+
+    const user = await User.findOne({ clerkId });
+    if (!user) throw new ApiError(404, 'User not found');
+
+    const request = await CollaborationRequest.findById(requestId).populate('boardId senderId');
+    if (!request) throw new ApiError(404, 'Request not found');
+
+    if (request.receiverId.toString() !== user._id.toString()) {
+        throw new ApiError(403, 'Not authorized to respond to this request');
+    }
+
+    if (request.status !== 'pending') {
+        throw new ApiError(400, 'Request has already been processed');
+    }
+
+    if (!accept) {
+        request.status = 'rejected';
+        await request.save();
+        return res.status(200).json(new ApiResponse(200, {}, 'Request rejected'));
+    }
+
+    // Accept the request
+    const board = await Board.findById(request.boardId._id);
+    if (!board) throw new ApiError(404, 'Board no longer exists');
+
+    const collaboratorObjectId = user._id.toString();
+    const exists = board.collaborators.some(c => c.userId.toString() === collaboratorObjectId);
+    
+    if (!exists) {
+        board.collaborators.push({ userId: user._id, role: 'editor' });
+        await board.save();
+    }
+
+    if (!user.sharedBoards.some(id => id.toString() === board._id.toString())) {
+        user.sharedBoards.push(board._id);
+        await user.save();
+    }
+
+    request.status = 'accepted';
+    await request.save();
 
     await createActivityLogs({
         boardId: board._id,
-        user,
+        user: request.senderId,
         entries: [
             {
                 action: 'invited_collaborator',
                 before: null,
                 after: {
-                    collaboratorId: collaborator._id,
-                    collaboratorName: collaborator.fullName,
+                    collaboratorId: user._id,
+                    collaboratorName: user.fullName,
                 },
             },
         ],
     });
 
-    res.status(200).json(
-        new ApiResponse(200, board, 'Collaborator added successfully')
-    );
+    res.status(200).json(new ApiResponse(200, board, 'Request accepted'));
 });
+
 
 export const removeCollaborator = asyncHandler(async (req, res) => {
     const { boardId, collaboratorId } = req.body;

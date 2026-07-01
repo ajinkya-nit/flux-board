@@ -40,6 +40,8 @@ export default function CanvasPage() {
   const [collaboratorCursors, setCollaboratorCursors] = useState({});
   const skipRealtimeEmitRef = useRef(false);
   const lastCursorEmitTimeRef = useRef(0);
+  const lastCanvasEmitTimeRef = useRef(0);
+  const canvasEmitTimeoutRef = useRef(null);
 
   const {
     nodes,
@@ -443,11 +445,27 @@ export default function CanvasPage() {
       return;
     }
 
-    socket.emit('canvas_state_updated', {
-      boardId: canvasId,
-      nodes,
-      edges,
-    });
+    const now = Date.now();
+    const timeSinceLastEmit = now - lastCanvasEmitTimeRef.current;
+
+    const emit = () => {
+      socket.emit('canvas_state_updated', {
+        boardId: canvasId,
+        nodes,
+        edges,
+      });
+      lastCanvasEmitTimeRef.current = Date.now();
+    };
+
+    if (canvasEmitTimeoutRef.current) {
+      clearTimeout(canvasEmitTimeoutRef.current);
+    }
+
+    if (timeSinceLastEmit >= 100) {
+      emit();
+    } else {
+      canvasEmitTimeoutRef.current = setTimeout(emit, 100 - timeSinceLastEmit);
+    }
   }, [canvasId, edges, nodes]);
 
   const handleCanvasMouseMove = useCallback((event) => {
@@ -457,7 +475,7 @@ export default function CanvasPage() {
     if (!socket || !socket.connected) return;
 
     const now = Date.now();
-    if (now - lastCursorEmitTimeRef.current < 40) return;
+    if (now - lastCursorEmitTimeRef.current < 50) return;
     lastCursorEmitTimeRef.current = now;
 
     const flowCursor = screenToFlowPosition({
@@ -577,7 +595,7 @@ export default function CanvasPage() {
         boardId: canvasId,
         collaboratorId,
       });
-      setInviteStatus('Collaborator added successfully.');
+      setInviteStatus('Invite request sent successfully.');
       setInviteInput('');
     } catch (error) {
       const message = error?.response?.data?.message || 'Failed to add collaborator';

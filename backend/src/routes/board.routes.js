@@ -8,7 +8,9 @@ import {
     addCollaborator,
     removeCollaborator,
     getBoardByCollaborationId,
-    updateBoardThumbnail
+    updateBoardThumbnail,
+    getPendingRequests,
+    respondToRequest
 } from '../controllers/board.controller.js';
 
 const router = express.Router();
@@ -23,7 +25,9 @@ router.delete('/:boardId', deleteBoard);
 router.put('/:boardId/thumbnail', updateBoardThumbnail);
 
 // Collaborator routes
-router.post('/collaborator/add', addCollaborator);
+router.post('/collaborator/add', addCollaborator); // This now sends an invite request
+router.get('/collaborator/requests/pending', getPendingRequests);
+router.post('/collaborator/requests/:requestId/respond', respondToRequest);
 router.post('/collaborator/remove', removeCollaborator);
 
 export default router;

@@ -129,27 +129,34 @@ export const setupSocketIO = (server) => {
       .sort({ updatedAt: -1 })
       .lean();
 
-    io.to(boardId).emit('presence_updated', sessions.map(toPresencePayload));
+    // Map sessions to presence payload, defaulting cursor to null since we don't save it anymore
+    const payloads = sessions.map(session => ({
+      ...toPresencePayload(session),
+      cursor: null 
+    }));
+    io.to(boardId).emit('presence_updated', payloads);
   };
 
-  const touchSession = async (socketId, cursor = null) => {
-    const update = {
-      isActive: true,
-      lastActivity: new Date(),
-    };
+  const lastSessionTouchMap = new Map();
 
-    if (cursor && Number.isFinite(cursor.x) && Number.isFinite(cursor.y)) {
-      update.cursor = {
-        x: cursor.x,
-        y: cursor.y,
-      };
+  const touchSession = async (socketId) => {
+    const now = Date.now();
+    const lastTouch = lastSessionTouchMap.get(socketId) || 0;
+    
+    // Only update DB at most once every 30 seconds per socket
+    if (now - lastTouch < 30000) return;
+    
+    lastSessionTouchMap.set(socketId, now);
+
+    try {
+      await CollaborationSession.findOneAndUpdate(
+        { socketId },
+        { $set: { isActive: true, lastActivity: new Date() } },
+        { new: false }
+      );
+    } catch (error) {
+      console.warn('touchSession error:', error.message);
     }
-
-    await CollaborationSession.findOneAndUpdate(
-      { socketId },
-      { $set: update },
-      { new: false }
-    );
   };
 
   io.on('connection', (socket) => {
@@ -192,6 +199,8 @@ export const setupSocketIO = (server) => {
         socket.join(resolvedBoardId);
         socket.data.boardId = resolvedBoardId;
         socket.data.userId = user._id.toString();
+        socket.data.fullName = user.fullName || 'Collaborator';
+        socket.data.color = pickCursorColor(user._id.toString());
 
         const session = await CollaborationSession.findOneAndUpdate(
           { boardId: resolvedBoardId, userId: user._id },
@@ -293,39 +302,26 @@ export const setupSocketIO = (server) => {
       socket.to(boardId).emit('edge_deleted', edgeId);
     });
 
-    socket.on('cursor_moved', async ({ boardId, cursor }) => {
+    socket.on('cursor_moved', ({ boardId, cursor }) => {
       if (!socketHasBoardAccess(socket, boardId)) return;
       if (!boardId || !cursor || !Number.isFinite(cursor.x) || !Number.isFinite(cursor.y)) {
         return;
       }
 
-      const session = await CollaborationSession.findOneAndUpdate(
-        { socketId: socket.id, boardId },
-        {
-          $set: {
-            isActive: true,
-            lastActivity: new Date(),
-            cursor: {
-              x: cursor.x,
-              y: cursor.y,
-            },
-          },
-        },
-        { new: true }
-      );
-
-      if (!session) return;
+      touchSession(socket.id); // Non-blocking throttle
 
       socket.to(boardId).emit('collaborator_cursor', {
         socketId: socket.id,
         cursor,
-        username: session.fullName,
-        color: session.color,
+        username: socket.data.fullName || 'Collaborator',
+        color: socket.data.color || '#2563eb',
       });
     });
 
     socket.on('disconnect', async () => {
       try {
+        lastSessionTouchMap.delete(socket.id);
+        
         const activeSessions = await CollaborationSession.find({ socketId: socket.id, isActive: true })
           .select('boardId')
           .lean();

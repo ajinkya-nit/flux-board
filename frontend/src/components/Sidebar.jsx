@@ -1,6 +1,6 @@
 
 import { NavLink, useLocation } from 'react-router-dom'
-import { LuLayoutDashboard } from "react-icons/lu";
+import { LuLayoutDashboard, LuUsers } from "react-icons/lu";
 
 function Sidebar() {
   const base = "flex items-center gap-3 px-4 py-2 rounded-md transition-colors w-full"
@@ -34,6 +34,19 @@ function Sidebar() {
       >
         <LuLayoutDashboard size={18} />
         Activity
+      </NavLink>
+      <NavLink
+        to="/dashboard/requests"
+        className={({ isActive }) =>
+          `${base} ${
+            isActive
+              ? "bg-blue-500 text-white shadow-sm"
+              : "text-gray-500 hover:bg-gray-200"
+          }`
+        }
+      >
+        <LuUsers size={18} />
+        Requests
       </NavLink>
     </div>
   )

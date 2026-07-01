@@ -16,10 +16,10 @@ const getFallbackDnsServers = () => {
 }
 
 const connectDB = async () => {
-    const mongoUri = `${process.env.MONGODB_URI}/${DB_NAME}`
-
     try {
-        const connectionInstance = await mongoose.connect(mongoUri)
+        const connectionInstance = await mongoose.connect(process.env.MONGODB_URI, {
+            dbName: DB_NAME
+        })
         //*the connectionInstance will hold the response after connecting the database
         console.log(`\n MongoDB connected !! DB HOST: ${connectionInstance.connection.host}`)
 
@@ -29,7 +29,9 @@ const connectDB = async () => {
             dns.setServers(getFallbackDnsServers())
 
             try {
-                const connectionInstance = await mongoose.connect(mongoUri)
+                const connectionInstance = await mongoose.connect(process.env.MONGODB_URI, {
+                    dbName: DB_NAME
+                })
                 console.log(`\n MongoDB connected !! DB HOST: ${connectionInstance.connection.host}`)
                 return
             } catch (retryError) {

@@ -11,7 +11,7 @@ import {
   CheckCircle,
   AlertCircle,
   Filter,
-  ChevronDown 
+  ChevronDown
 } from 'lucide-react';
 import '../../assets/loadingfluxboard.css';
 

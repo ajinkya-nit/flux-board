@@ -7,6 +7,7 @@ import Workspace from "./pages/dashboard-pages/Workspace.jsx";
 import CanvasPage from "./pages/CanvasPage.jsx";
 import { useUserSync } from "./hooks/useUserSync.js";
 import Activity from "./pages/dashboard-pages/Activity.jsx";
+import Requests from "./pages/dashboard-pages/Requests.jsx";
 
 function App() {
   useUserSync();
@@ -19,6 +20,7 @@ function App() {
           <Route index element={<Workspace />} />
           <Route path="workspace" element={<Workspace />} />
           <Route path="activity" element={<Activity />} />
+          <Route path="requests" element={<Requests />} />
         </Route>
         <Route path="/dashboard/canvas/new" element={<ReactFlowProvider><CanvasPage /></ReactFlowProvider>} />
         <Route path="/dashboard/canvas/:canvasId" element={<ReactFlowProvider><CanvasPage /></ReactFlowProvider>} />

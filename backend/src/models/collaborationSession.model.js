@@ -1,22 +1,5 @@
 import mongoose, { Schema } from "mongoose";
 
-/**
- * CURSOR SCHEMA (Embedded)
- * Stores the mouse pointer position of a collaborator
- */
-const cursorSchema = new Schema(
-  {
-    x: {
-      type: Number,
-      required: true,
-    },
-    y: {
-      type: Number,
-      required: true,
-    },
-  },
-  { _id: false }
-);
 
 /**
  * COLLABORATION SESSION SCHEMA
@@ -68,11 +51,6 @@ const collaborationSessionSchema = new Schema(
       required: true,
     },
 
-    //* Current mouse position
-    //* Updated as they move mouse inside canvas
-    cursor: {
-      type: cursorSchema,
-    },
 
     //* Is this person currently active or AFK?
     isActive: {
