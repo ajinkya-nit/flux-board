@@ -10,6 +10,8 @@ export default function CanvasInviteMenu({
   setInviteInput,
   onInviteCollaborator,
   inviteStatus,
+  inviteRole,
+  setInviteRole,
 }) {
   return (
     <div className="relative" ref={inviteMenuRef}>
@@ -69,6 +71,18 @@ export default function CanvasInviteMenu({
               placeholder="Paste collaboration ID or user ID"
               className="w-full px-2.5 py-2 rounded border border-gray-300 text-sm text-gray-800 outline-none focus:border-blue-400"
             />
+          </div>
+
+          <div className="mt-3">
+            <label className="block text-xs font-medium text-gray-700 mb-1">Role</label>
+            <select
+              value={inviteRole}
+              onChange={(e) => setInviteRole(e.target.value)}
+              className="w-full px-2.5 py-2 rounded border border-gray-300 text-sm text-gray-800 outline-none focus:border-blue-400"
+            >
+              <option value="editor">Editor</option>
+              <option value="viewer">Viewer</option>
+            </select>
           </div>
 
           <button

@@ -8,6 +8,7 @@ import { useParams } from 'react-router-dom';
 import { useAuthenticatedApi } from '../hooks/useAuthenticatedApi.js';
 import { buildThumbnailFromCanvasState } from '../utils/canvasThumbnail.js';
 import { io } from 'socket.io-client';
+import html2canvas from 'html2canvas';
 import CanvasHeader from '../components/canvas-page-comp/CanvasHeader';
 import CanvasToolbar from '../components/canvas-page-comp/CanvasToolbar';
 import CollaboratorCursorsLayer from '../components/canvas-page-comp/CollaboratorCursorsLayer';
@@ -28,9 +29,11 @@ export default function CanvasPage() {
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [isInviteMenuOpen, setIsInviteMenuOpen] = useState(false);
   const [inviteInput, setInviteInput] = useState('');
+  const [inviteRole, setInviteRole] = useState('editor');
   const [inviteStatus, setInviteStatus] = useState('');
   const [myCollaborationId, setMyCollaborationId] = useState('');
   const [isSavingTitle, setIsSavingTitle] = useState(false);
+  const [boardAccessData, setBoardAccessData] = useState(null);
   const [currentUserProfile, setCurrentUserProfile] = useState({
     userDbId: '',
     fullName: 'You',
@@ -42,6 +45,13 @@ export default function CanvasPage() {
   const lastCursorEmitTimeRef = useRef(0);
   const lastCanvasEmitTimeRef = useRef(0);
   const canvasEmitTimeoutRef = useRef(null);
+
+  const currentUserRole = useMemo(() => {
+    if (!boardAccessData || !currentUserProfile.userDbId) return 'editor';
+    if (boardAccessData.owner === currentUserProfile.userDbId) return 'owner';
+    const collab = boardAccessData.collaborators?.find(c => c.userId === currentUserProfile.userDbId);
+    return collab?.role || 'editor';
+  }, [boardAccessData, currentUserProfile.userDbId]);
 
   const {
     nodes,
@@ -174,6 +184,10 @@ export default function CanvasPage() {
         if (isCancelled || !board) return;
 
         setCanvasTitle(board.title || 'Untitled Canvas');
+        setBoardAccessData({
+          owner: board.owner,
+          collaborators: Array.isArray(board.collaborators) ? board.collaborators : []
+        });
         setCanvasState({
           nodes: Array.isArray(board.nodes) ? board.nodes : [],
           edges: Array.isArray(board.edges) ? board.edges : [],
@@ -594,6 +608,7 @@ export default function CanvasPage() {
       await apiClient.post('/boards/collaborator/add', {
         boardId: canvasId,
         collaboratorId,
+        role: inviteRole,
       });
       setInviteStatus('Invite request sent successfully.');
       setInviteInput('');
@@ -618,6 +633,28 @@ export default function CanvasPage() {
     setTitleChange(canvasTitle);
   }, [canvasTitle]);
 
+  const handleExportImage = async () => {
+    const reactFlowElement = document.querySelector('.react-flow__viewport');
+    if (!reactFlowElement) return;
+
+    try {
+      setInviteStatus('Exporting image...'); 
+      setIsInviteMenuOpen(true);
+      const canvas = await html2canvas(reactFlowElement, {
+        backgroundColor: '#f9fafb',
+      });
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `${canvasTitle || 'Canvas'}.png`;
+      a.click();
+      setInviteStatus('Image exported successfully!');
+    } catch (err) {
+      console.error(err);
+      setInviteStatus('Failed to export image.');
+    }
+  };
+
   return (
     <div className="w-screen h-screen bg-gray-50 overflow-hidden" onMouseMove={handleCanvasMouseMove}>
       <CanvasHeader
@@ -629,6 +666,8 @@ export default function CanvasPage() {
           onCopyMyCollaborationId: handleCopyMyCollaborationId,
           inviteInput,
           setInviteInput,
+          inviteRole,
+          setInviteRole,
           onInviteCollaborator: handleInviteCollaborator,
           inviteStatus,
         }}
@@ -638,6 +677,7 @@ export default function CanvasPage() {
         onSaveTitle={handleTitleChange}
         isSavingTitle={isSavingTitle}
         onlineUsers={onlineUsers}
+        onExportImage={handleExportImage}
       />
 
       <ReactFlow
@@ -648,10 +688,13 @@ export default function CanvasPage() {
         onPaneMouseMove={handleFlowPointerMove}
         onNodeDrag={handleNodeDrag}
         nodeTypes={nodeTypes}
-        onPaneClick={handlePaneClick}
-        onNodeClick={handleNodeClick}
-        panOnDrag={activeTool === 'hand'}
-        selectionOnDrag={activeTool === 'pointer'}
+        onPaneClick={currentUserRole !== 'viewer' ? handlePaneClick : undefined}
+        onNodeClick={currentUserRole !== 'viewer' ? handleNodeClick : undefined}
+        panOnDrag={activeTool === 'hand' || currentUserRole === 'viewer'}
+        selectionOnDrag={activeTool === 'pointer' && currentUserRole !== 'viewer'}
+        nodesDraggable={currentUserRole !== 'viewer'}
+        nodesConnectable={currentUserRole !== 'viewer'}
+        elementsSelectable={currentUserRole !== 'viewer'}
         fitView 
       >
         <Background color="#ccc" gap={16} size={1} />
@@ -666,18 +709,20 @@ export default function CanvasPage() {
 
       <CanvasLoadingOverlay isLoadingCanvas={isLoadingCanvas} />
 
-      <CanvasToolbar
-        activeTool={activeTool}
-        setActiveTool={setActiveTool}
-        selectedColor={selectedColor}
-        setSelectedColor={setSelectedColor}
-        selectedFontFamily={selectedFontFamily}
-        setSelectedFontFamily={setSelectedFontFamily}
-        applyFontToSelectedStickyNote={applyFontToSelectedStickyNote}
-        deleteSelectedStickyNote={deleteSelectedStickyNote}
-        colors={COLORS}
-        fonts={FONTS}
-      />
+      {currentUserRole !== 'viewer' && (
+        <CanvasToolbar
+          activeTool={activeTool}
+          setActiveTool={setActiveTool}
+          selectedColor={selectedColor}
+          setSelectedColor={setSelectedColor}
+          selectedFontFamily={selectedFontFamily}
+          setSelectedFontFamily={setSelectedFontFamily}
+          applyFontToSelectedStickyNote={applyFontToSelectedStickyNote}
+          deleteSelectedStickyNote={deleteSelectedStickyNote}
+          colors={COLORS}
+          fonts={FONTS}
+        />
+      )}
 
     </div>
   );

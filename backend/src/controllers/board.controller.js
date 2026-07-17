@@ -352,7 +352,7 @@ export const deleteBoard = asyncHandler(async (req, res) => {
 });
 
 export const addCollaborator = asyncHandler(async (req, res) => {
-    const { boardId, collaboratorId } = req.body;
+    const { boardId, collaboratorId, role = 'editor' } = req.body;
     const clerkId = requireClerkId(req);
 
     if (!boardId || !collaboratorId) {
@@ -403,7 +403,8 @@ export const addCollaborator = asyncHandler(async (req, res) => {
         boardId: board._id,
         senderId: user._id,
         receiverId: collaborator._id,
-        status: 'pending'
+        status: 'pending',
+        role: role
     });
 
     res.status(200).json(
@@ -462,7 +463,7 @@ export const respondToRequest = asyncHandler(async (req, res) => {
     const exists = board.collaborators.some(c => c.userId.toString() === collaboratorObjectId);
     
     if (!exists) {
-        board.collaborators.push({ userId: user._id, role: 'editor' });
+        board.collaborators.push({ userId: user._id, role: request.role || 'editor' });
         await board.save();
     }
 

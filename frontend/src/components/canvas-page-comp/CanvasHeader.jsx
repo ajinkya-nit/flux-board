@@ -1,5 +1,5 @@
 import { UserButton } from '@clerk/react';
-import { PiNotePencil } from 'react-icons/pi';
+import { PiNotePencil, PiDownloadSimpleBold } from 'react-icons/pi';
 import OnlineUsers from '../OnlineUsers';
 import CanvasInviteMenu from './CanvasInviteMenu';
 
@@ -11,6 +11,7 @@ export default function CanvasHeader({
   onSaveTitle,
   isSavingTitle,
   onlineUsers,
+  onExportImage,
 }) {
   return (
     <div className="absolute top-0 left-0 w-full p-4 flex justify-between z-10 pointer-events-none">
@@ -47,6 +48,14 @@ export default function CanvasHeader({
       </div>
 
       <div className="flex items-center gap-4 pointer-events-auto">
+        <button
+          type="button"
+          onClick={onExportImage}
+          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/95 backdrop-blur-lg border border-gray-200/80 shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 transition-all duration-200"
+        >
+          <PiDownloadSimpleBold size={16} />
+          Export
+        </button>
         <OnlineUsers users={onlineUsers} />
         <UserButton afterSignOutUrl="/" />
       </div>

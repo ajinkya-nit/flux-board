@@ -187,20 +187,23 @@ export const setupSocketIO = (server) => {
         }
 
         const isOwner = board.owner.toString() === user._id.toString();
-        const isCollaborator = board.collaborators.some(
+        const collaboratorRecord = board.collaborators.find(
           (collaborator) => collaborator.userId?.toString() === user._id.toString()
         );
 
-        if (!isOwner && !isCollaborator) {
+        if (!isOwner && !collaboratorRecord) {
           socket.emit('collaboration_error', { message: 'Not authorized to collaborate on this board' });
           return;
         }
+
+        const role = isOwner ? 'owner' : (collaboratorRecord?.role || 'editor');
 
         socket.join(resolvedBoardId);
         socket.data.boardId = resolvedBoardId;
         socket.data.userId = user._id.toString();
         socket.data.fullName = user.fullName || 'Collaborator';
         socket.data.color = pickCursorColor(user._id.toString());
+        socket.data.role = role;
 
         const session = await CollaborationSession.findOneAndUpdate(
           { boardId: resolvedBoardId, userId: user._id },
@@ -254,14 +257,14 @@ export const setupSocketIO = (server) => {
 
     //* When a sticky note is moved, broadcast new position to all collaborators
     socket.on('node_moved', async ({ boardId, nodes }) => {
-      if (!socketHasBoardAccess(socket, boardId)) return;
+      if (!socketHasBoardAccess(socket, boardId) || socket.data.role === 'viewer') return;
       await touchSession(socket.id);
       socket.to(boardId).emit('nodes_updated', nodes);
     });
 
     //* Broadcast full canvas state for reliable real-time sync
     socket.on('canvas_state_updated', async ({ boardId, nodes, edges }) => {
-      if (!socketHasBoardAccess(socket, boardId)) return;
+      if (!socketHasBoardAccess(socket, boardId) || socket.data.role === 'viewer') return;
       if (!boardId || !Array.isArray(nodes) || !Array.isArray(edges)) return;
       await touchSession(socket.id);
       socket.to(boardId).emit('canvas_state_updated', { nodes, edges });
@@ -269,35 +272,35 @@ export const setupSocketIO = (server) => {
 
     //* When a new sticky note is created
     socket.on('node_added', async ({ boardId, node }) => {
-      if (!socketHasBoardAccess(socket, boardId)) return;
+      if (!socketHasBoardAccess(socket, boardId) || socket.data.role === 'viewer') return;
       await touchSession(socket.id);
       socket.to(boardId).emit('node_added', node);
     });
 
     //* When a sticky note is deleted
     socket.on('node_deleted', async ({ boardId, nodeId }) => {
-      if (!socketHasBoardAccess(socket, boardId)) return;
+      if (!socketHasBoardAccess(socket, boardId) || socket.data.role === 'viewer') return;
       await touchSession(socket.id);
       socket.to(boardId).emit('node_deleted', nodeId);
     });
 
     //* When a sticky note's content is updated
     socket.on('node_updated', async ({ boardId, nodeId, data }) => {
-      if (!socketHasBoardAccess(socket, boardId)) return;
+      if (!socketHasBoardAccess(socket, boardId) || socket.data.role === 'viewer') return;
       await touchSession(socket.id);
       socket.to(boardId).emit('node_updated', { nodeId, data });
     });
 
     //* When a line/connection is drawn between notes
     socket.on('edge_added', async ({ boardId, edge }) => {
-      if (!socketHasBoardAccess(socket, boardId)) return;
+      if (!socketHasBoardAccess(socket, boardId) || socket.data.role === 'viewer') return;
       await touchSession(socket.id);
       socket.to(boardId).emit('edge_added', edge);
     });
 
     //* When a connection line is removed
     socket.on('edge_deleted', async ({ boardId, edgeId }) => {
-      if (!socketHasBoardAccess(socket, boardId)) return;
+      if (!socketHasBoardAccess(socket, boardId) || socket.data.role === 'viewer') return;
       await touchSession(socket.id);
       socket.to(boardId).emit('edge_deleted', edgeId);
     });

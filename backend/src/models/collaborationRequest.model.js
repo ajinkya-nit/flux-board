@@ -25,6 +25,11 @@ const collaborationRequestSchema = new Schema(
       default: "pending",
       index: true,
     },
+    role: {
+      type: String,
+      enum: ["editor", "viewer"],
+      default: "editor",
+    },
   },
   { timestamps: true }
 );
