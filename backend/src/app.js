@@ -89,6 +89,11 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'Server is running ✅' });
 });
 
+//* ROOT ENDPOINT
+app.get('/', (req, res) => {
+  res.json({ message: 'Welcome to Flux Board API 🚀' });
+});
+
 const authOrDevBypass = (req, res, next) => {
   const bypassEnabled = isDevAuthBypassAllowed();
   const devClerkId = req.header('x-dev-clerk-id');
