@@ -92,6 +92,7 @@ app.get('/api/health', (req, res) => {
 //* ROOT ENDPOINT
 app.get('/', (req, res) => {
   res.json({ message: 'Welcome to Flux Board API 🚀' });
+  res.json({ message: 'Welcome to Flux Board API' });
 });
 
 const authOrDevBypass = (req, res, next) => {
