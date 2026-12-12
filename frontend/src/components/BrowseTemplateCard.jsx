@@ -1,10 +1,12 @@
-
 import { BsFillGrid1X2Fill } from "react-icons/bs";
 
-function BrowseTemplateCard() {
+function BrowseTemplateCard({ onClick, disabled = false }) {
   return (
-    <div
-      className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm hover:shadow-md transition cursor-pointer flex-1 min-w-0 relative flex flex-col"
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm hover:shadow-md transition cursor-pointer flex-1 min-w-0 relative flex flex-col text-left disabled:opacity-60 disabled:cursor-not-allowed"
       style={{flex: '0 1 calc(33.333% - 11px)'}}
     >
       {/* Icon Section - matches image height in CardView */}
@@ -15,15 +17,15 @@ function BrowseTemplateCard() {
       </div>
 
       {/* Text Section - matches CardView metadata */}
-      <div className="text-center">
+      <div className="w-full text-center">
         <h3 className="text-sm font-semibold text-gray-900">
           Browse Templates
         </h3>
         <p className="text-xs text-gray-500 mt-1">
-          Start from a pre-made canvas
+          Start from a pre-made board
         </p>
       </div>
-    </div>
+    </button>
   )
 }
 

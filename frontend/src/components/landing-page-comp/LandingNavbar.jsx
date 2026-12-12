@@ -1,4 +1,5 @@
 import { useUser, SignInButton, SignUpButton, UserButton } from '@clerk/react'
+import { Link } from 'react-router-dom'
 import { BlinkBlur } from "react-loading-indicators"
 import logo from "../../assets/logofluxboard.svg";
 
@@ -38,7 +39,7 @@ function LandingNavbar() {
             </>
           ) : (
             <>
-              <a href="/dashboard" className="px-3 py-2 bg-[#476d99] text-white rounded-md manrope-variable hover:bg-[#76a2d1] no-underline">Go to Dashboard</a>
+              <Link to="/dashboard" className="px-3 py-2 bg-[#476d99] text-white rounded-md manrope-variable hover:bg-[#76a2d1] no-underline">Go to Dashboard</Link>
               <UserButton afterSignOutUrl="/" />
             </>
           )}

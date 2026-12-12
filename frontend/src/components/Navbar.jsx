@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import { IoMdSettings } from "react-icons/io";
 import { FaBell } from "react-icons/fa6";
 import { useUser, UserButton } from "@clerk/react";
@@ -22,7 +23,7 @@ function Navbar() {
       <div className="flex-1 mx-3">
         <input
           type="text"
-          placeholder="Search canvases..."
+          placeholder="Search boards..."
           className="w-full px-4 py-1 bg-blue-100 text-blue-900 placeholder-blue-400 rounded-full outline-none focus:ring-2 focus:ring-blue-400"
         />
       </div>
@@ -33,12 +34,12 @@ function Navbar() {
           user ? (
             <UserButton afterSignOutUrl="/" />
           ) : (
-            <a
-              href="/"
+            <Link
+              to="/"
               className="px-3 py-2 bg-[#476d99] text-white rounded-md manrope-variable hover:bg-[#76a2d1] no-underline"
             >
-              Go to Dashboard
-            </a>
+              Back to Home
+            </Link>
           )
         ) : (
           <div className="scale-50">

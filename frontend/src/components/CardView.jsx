@@ -4,7 +4,7 @@ import { Trash2 } from "lucide-react";
 function CardView({ onOpen, title, updated, owner, board, onDelete }) {
     const [isHovered, setIsHovered] = useState(false);
     const thumbnail = board?.thumbnail || "https://images.pexels.com/photos/36552433/pexels-photo-36552433.jpeg";
-    const boardTitle = title || board?.title || "Untitled Canvas";
+    const boardTitle = title || board?.title || "Untitled Board";
     const lastUpdated = updated || (board?.updatedAt ? new Date(board.updatedAt).toLocaleDateString() : "Just now");
     const boardOwner = owner || board?.owner?.fullName || "You";
 

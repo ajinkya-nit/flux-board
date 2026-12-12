@@ -13,7 +13,7 @@ function Workspace() {
   const [isCreating, setIsCreating] = useState(false);
   const [boards, setBoards] = useState([]);
 
-  const handleNewCanvas = async (title = "Untitled Canvas") => {
+  const handleNewBoard = async (title = "Untitled Board") => {
     setIsCreating(true);
     try {
       const response = await apiClient.post("/boards", { title });
@@ -22,15 +22,15 @@ function Workspace() {
         navigate(`/dashboard/canvas/${newBoardId}`);
       }
     } catch (error) {
-      console.error("Failed to create canvas:", error);
-      alert("Failed to create canvas. Please try again.");
+      console.error("Failed to create board:", error);
+      alert("Failed to create board. Please try again.");
     } finally {
       setIsCreating(false);
     }
   };
 
-  const handleCreateNewCanvas = () => {
-    handleNewCanvas("Untitled Canvas");
+  const handleCreateNewBoard = () => {
+    handleNewBoard("Untitled Board");
   };
 
   const [boardLoading, setBoardLoading] = useState(true);
@@ -117,18 +117,18 @@ function Workspace() {
     <div className="p-6 min-h-full pb-10">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-5xl font-bold">Your Canvases</h1>
+          <h1 className="text-5xl font-bold">Your Boards</h1>
           <p className="text-gray-500 w-2/3 mt-2">
             Design, ideate, and collaborate in your infinite spatial workspace.
           </p>
         </div>
         <button
           className="bg-black text-white px-4 py-2 rounded mt-4 hover:bg-gray-900 mr-4 flex items-center gap-2 cursor-pointer disabled:bg-gray-600 disabled:cursor-not-allowed"
-          onClick={() => handleCreateNewCanvas()}
+          onClick={handleCreateNewBoard}
           disabled={isCreating}
         >
           <TiPlus size={22} />
-          {isCreating ? "Creating..." : "New Canvas"}
+          {isCreating ? "Creating..." : "New Board"}
         </button>
       </div>
       <div className="flex justify-end gap-3 mx-4 mt-4 mb-5">
@@ -200,7 +200,7 @@ function Workspace() {
               owner={board.owner.name}
             />
           ))}
-          <BrowseTemplateCard />
+          <BrowseTemplateCard onClick={handleCreateNewBoard} disabled={isCreating} />
         </div>
       )}
     </div>
