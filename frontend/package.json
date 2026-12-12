@@ -10,7 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@clerk/clerk-js": "6.50.1",
     "@clerk/react": "^6.1.2",
+    "@clerk/ui": "1.47.2",
     "@tailwindcss/vite": "^4.2.2",
     "@xyflow/react": "^12.10.2",
     "axios": "^1.13.6",

@@ -1,5 +1,5 @@
 import {create} from 'zustand'
-import { applyNodeChanges, applyEdgeChanges } from '@xyflow/react'
+import { addEdge, applyNodeChanges, applyEdgeChanges } from '@xyflow/react'
 
 
 
@@ -14,7 +14,7 @@ export const useBoardStore = create((set,get) => ({
     setCanvasState: ({ nodes = [], edges = [] }) => set({
         nodes,
         edges,
-        selectedNodeId: null,
+        selectedNodeId: nodes.some(node => node.id === get().selectedNodeId) ? get().selectedNodeId : null,
     }),
     resetCanvasState: () => set({
         nodes: [],
@@ -27,6 +27,14 @@ export const useBoardStore = create((set,get) => ({
             nodes: applyNodeChanges(changes, get().nodes)
         })
     },
+    connectNotes: connection => set(state => ({
+        edges: addEdge(connection, state.edges),
+    })),
+    addComment: (id, comment) => set(state => ({
+        nodes: state.nodes.map(node => node.id === id
+            ? { ...node, data: { ...node.data, comments: [...(node.data.comments || []), comment] } }
+            : node),
+    })),
     onEdgesChange: (changes) => {
         set({
             edges: applyEdgeChanges(changes, get().edges)
@@ -58,6 +66,7 @@ export const useBoardStore = create((set,get) => ({
         const { nodes, selectedNodeId } = get();
         if (!selectedNodeId) return;
         set({
+            edges: get().edges.filter(edge => edge.source !== selectedNodeId && edge.target !== selectedNodeId),
             nodes: nodes.filter((node) => node.id !== selectedNodeId),
             selectedNodeId: null,
         });
@@ -79,7 +88,11 @@ export const useBoardStore = create((set,get) => ({
     activeTool: 'pointer',
     selectedColor: '#fef08a',
     setActiveTool: (tool) => set({ activeTool: tool }),
-    setSelectedColor: (color) => set({ selectedColor: color }),
+    setSelectedColor: (color) => set(state => ({
+        selectedColor: color,
+        nodes: state.activeTool === 'sticky' ? state.nodes : state.nodes.map(node =>
+            node.id === state.selectedNodeId ? { ...node, data: { ...node.data, color } } : node),
+    })),
 
 }))
 

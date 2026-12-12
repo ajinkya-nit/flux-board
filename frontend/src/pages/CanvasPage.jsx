@@ -47,10 +47,10 @@ export default function CanvasPage() {
   const canvasEmitTimeoutRef = useRef(null);
 
   const currentUserRole = useMemo(() => {
-    if (!boardAccessData || !currentUserProfile.userDbId) return 'editor';
-    if (boardAccessData.owner === currentUserProfile.userDbId) return 'owner';
+    if (!boardAccessData || !currentUserProfile.userDbId) return 'viewer';
+    if ((boardAccessData.owner?._id || boardAccessData.owner) === currentUserProfile.userDbId) return 'owner';
     const collab = boardAccessData.collaborators?.find(c => c.userId === currentUserProfile.userDbId);
-    return collab?.role || 'editor';
+    return collab?.role || 'viewer';
   }, [boardAccessData, currentUserProfile.userDbId]);
 
   const {
@@ -127,30 +127,25 @@ export default function CanvasPage() {
 
   const handlePaneClick = useCallback(
     (event) => {
-      if (activeTool !== 'sticky') return;
+      if (activeTool !== 'sticky') return setSelectedNodeId(null);
 
       const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
       addStickyNote(position.x, position.y);
       setActiveTool('pointer');
     },
-    [activeTool, addStickyNote, screenToFlowPosition, setActiveTool]
+    [activeTool, addStickyNote, screenToFlowPosition, setActiveTool, setSelectedNodeId]
   );
  
   const handleNodeClick = useCallback(
     (_, node) => {
       setSelectedNodeId(node.id);
-      if (activeTool === 'text') {
-        setTimeout(() => {
-          const selectedNode = document.querySelector(`[data-id='${node.id}'] textarea`);
-          if (selectedNode) selectedNode.focus();
-        }, 0);
-      }
     },
-    [activeTool, setSelectedNodeId]
+    [setSelectedNodeId]
   );
 
   useEffect(() => {
     const onKeyDown = (event) => {
+      if (currentUserRole === 'viewer' || event.target.closest?.('input, textarea, [contenteditable=true]')) return;
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedNodeId) {
         event.preventDefault();
         deleteSelectedStickyNote();
@@ -159,7 +154,7 @@ export default function CanvasPage() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [deleteSelectedStickyNote, selectedNodeId]);
+  }, [currentUserRole, deleteSelectedStickyNote, selectedNodeId]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -685,6 +680,8 @@ export default function CanvasPage() {
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        onConnect={currentUserRole !== 'viewer' ? useBoardStore.getState().connectNotes : undefined}
+        isValidConnection={connection => connection.source !== connection.target}
         onPaneMouseMove={handleFlowPointerMove}
         onNodeDrag={handleNodeDrag}
         nodeTypes={nodeTypes}
@@ -713,9 +710,10 @@ export default function CanvasPage() {
         <CanvasToolbar
           activeTool={activeTool}
           setActiveTool={setActiveTool}
-          selectedColor={selectedColor}
+          hasSelection={Boolean(selectedNodeId)}
+          selectedColor={(activeTool !== 'sticky' && nodes.find(node => node.id === selectedNodeId)?.data.color) || selectedColor}
           setSelectedColor={setSelectedColor}
-          selectedFontFamily={selectedFontFamily}
+          selectedFontFamily={nodes.find(node => node.id === selectedNodeId)?.data.fontFamily || selectedFontFamily}
           setSelectedFontFamily={setSelectedFontFamily}
           applyFontToSelectedStickyNote={applyFontToSelectedStickyNote}
           deleteSelectedStickyNote={deleteSelectedStickyNote}

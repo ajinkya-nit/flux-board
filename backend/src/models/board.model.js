@@ -31,6 +31,14 @@ const nodeDataSchema = new Schema(
       default: "#fef08a", // Tailwind yellow-200
       enum: ["#fef08a", "#bfdbfe", "#bbf7d0", "#fbcfe8", "#e9d5ff"],  //restricts user from using any other color than these 5 options
     },
+    comments: {
+      type: [new Schema({
+        id: { type: String, required: true },
+        author: { type: String, required: true },
+        text: { type: String, required: true, maxlength: 1000 },
+      }, { _id: false })],
+      default: [],
+    },
     fontFamily: {
       type: String,
       default: "'Inter', sans-serif",

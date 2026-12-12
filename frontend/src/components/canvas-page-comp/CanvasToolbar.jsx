@@ -2,6 +2,7 @@ import { Hand, MousePointer2, StickyNote, Trash2, Type } from 'lucide-react';
 import ToolButton from './ToolButton';
 
 export default function CanvasToolbar({
+  hasSelection,
   activeTool,
   setActiveTool,
   selectedColor,
@@ -15,7 +16,7 @@ export default function CanvasToolbar({
 }) {
   return (
     <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10 flex flex-col items-center gap-3">
-      {activeTool === 'sticky' && (
+      {(activeTool === 'sticky' || hasSelection) && (
         <div className="bg-white px-3 py-2 rounded-xl shadow-lg border border-gray-100 flex gap-2">
           {colors.map((color) => (
             <button
@@ -32,7 +33,7 @@ export default function CanvasToolbar({
         </div>
       )}
 
-      {activeTool === 'text' && (
+      {(activeTool === 'text' || (hasSelection && activeTool !== 'sticky')) && (
         <div className="bg-white px-3 py-2 rounded-xl shadow-lg border border-gray-100 flex items-center gap-2">
           {fonts.map((font) => (
             <button
