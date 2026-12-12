@@ -8,17 +8,23 @@ import { useParams } from 'react-router-dom';
 import { useAuthenticatedApi } from '../hooks/useAuthenticatedApi.js';
 import { buildThumbnailFromCanvasState } from '../utils/canvasThumbnail.js';
 import { io } from 'socket.io-client';
-import html2canvas from 'html2canvas';
+import { renderBoardPng } from '../utils/renderBoardPng';
 import CanvasHeader from '../components/canvas-page-comp/CanvasHeader';
 import CanvasToolbar from '../components/canvas-page-comp/CanvasToolbar';
 import CollaboratorCursorsLayer from '../components/canvas-page-comp/CollaboratorCursorsLayer';
 import CanvasLoadingOverlay from '../components/canvas-page-comp/CanvasLoadingOverlay';
 import { COLORS, FONTS } from '../components/canvas-page-comp/constants';
 
+import CanvasElement from '../components/CanvasElement';
+import EditingTools from '../components/EditingTools';
+import { dimensions, makeNode } from '../lib/canvasElements';
+
 export default function CanvasPage() {
   const { canvasId } = useParams();
   const { getToken } = useAuth();
   const apiClient = useAuthenticatedApi();
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const [canvasTitle, setCanvasTitle] = useState('Untitled Canvas');
   const [isLoadingCanvas, setIsLoadingCanvas] = useState(false);
   const hasLoadedCanvasRef = useRef(false);
@@ -72,7 +78,7 @@ export default function CanvasPage() {
     setSelectedFontFamily,
     applyFontToSelectedStickyNote,
   } = useBoardStore();
-  const { screenToFlowPosition, flowToScreenPosition } = useReactFlow();
+  const { screenToFlowPosition, flowToScreenPosition, getNodesBounds } = useReactFlow();
   const socketServerOrigin = useMemo(() => {
     const configuredSocketUrl = import.meta.env.VITE_SOCKET_URL;
     if (configuredSocketUrl) {
@@ -123,10 +129,17 @@ export default function CanvasPage() {
 
     return { x: cursor.x, y: cursor.y };
   }, [flowToScreenPosition]);
-  const nodeTypes = useMemo(() => ({ stickyNote: StickyNode }), []);
+  const nodeTypes = useMemo(() => ({ stickyNote: StickyNode, text: CanvasElement, shape: CanvasElement, image: CanvasElement, code: CanvasElement, checklist: CanvasElement, frame: CanvasElement, stroke: CanvasElement }), []);
 
   const handlePaneClick = useCallback(
     (event) => {
+      if (activeTool.startsWith('insert-')) {
+        const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+        const node = makeNode(activeTool.slice(7), position);
+        useBoardStore.setState(s => ({ nodes: [...s.nodes, node], selectedNodeId: node.id }));
+        setActiveTool('pointer');
+        return;
+      }
       if (activeTool !== 'sticky') return setSelectedNodeId(null);
 
       const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
@@ -136,6 +149,21 @@ export default function CanvasPage() {
     [activeTool, addStickyNote, screenToFlowPosition, setActiveTool, setSelectedNodeId]
   );
  
+  function dropIntoFrame(_, node, dragged) {
+    if (dragged.length > 1 || node.parentId || node.type === 'frame') return;
+    const size = dimensions(node);
+    const center = { x: node.position.x + size.width / 2, y: node.position.y + size.height / 2 };
+    useBoardStore.setState(state => {
+      const frame = state.nodes.find(n => n.type === 'frame' && !n.data.collapsed &&
+        center.x >= n.position.x && center.x <= n.position.x + n.width &&
+        center.y >= n.position.y && center.y <= n.position.y + n.height);
+      if (!frame) return state;
+      const member = { ...node, parentId: frame.id,
+        position: { x: node.position.x - frame.position.x, y: node.position.y - frame.position.y } };
+      return { nodes: [...state.nodes.filter(n => n.id !== node.id), member] };
+    });
+  }
+
   const handleNodeClick = useCallback(
     (_, node) => {
       setSelectedNodeId(node.id);
@@ -629,24 +657,26 @@ export default function CanvasPage() {
   }, [canvasTitle]);
 
   const handleExportImage = async () => {
-    const reactFlowElement = document.querySelector('.react-flow__viewport');
-    if (!reactFlowElement) return;
-
+    const viewport = document.querySelector('.react-flow__viewport');
+    if (!viewport || exporting) return;
+    setExporting(true);
+    setExportError('');
     try {
-      setInviteStatus('Exporting image...'); 
-      setIsInviteMenuOpen(true);
-      const canvas = await html2canvas(reactFlowElement, {
-        backgroundColor: '#f9fafb',
-      });
-      const dataUrl = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = `${canvasTitle || 'Canvas'}.png`;
-      a.click();
-      setInviteStatus('Image exported successfully!');
-    } catch (err) {
-      console.error(err);
-      setInviteStatus('Failed to export image.');
+      const visible = nodes.filter(node => !node.hidden);
+      const bounds = visible.length ? getNodesBounds(visible) : { x: 0, y: 0, width: 800, height: 450 };
+      const blob = await renderBoardPng(viewport, bounds);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = (canvasTitle || 'Canvas') + '.png';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch (error) {
+      console.error('PNG export failed', error);
+      setExportError('PNG export failed. Please try again.');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -672,9 +702,11 @@ export default function CanvasPage() {
         onSaveTitle={handleTitleChange}
         isSavingTitle={isSavingTitle}
         onlineUsers={onlineUsers}
+        exporting={exporting}
         onExportImage={handleExportImage}
       />
 
+      {exportError && <p role="alert" className="absolute right-4 top-16 z-20 rounded bg-white p-3 shadow">{exportError}</p>}
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -684,6 +716,7 @@ export default function CanvasPage() {
         isValidConnection={connection => connection.source !== connection.target}
         onPaneMouseMove={handleFlowPointerMove}
         onNodeDrag={handleNodeDrag}
+        onNodeDragStop={currentUserRole !== 'viewer' ? dropIntoFrame : undefined}
         nodeTypes={nodeTypes}
         onPaneClick={currentUserRole !== 'viewer' ? handlePaneClick : undefined}
         onNodeClick={currentUserRole !== 'viewer' ? handleNodeClick : undefined}
@@ -699,6 +732,7 @@ export default function CanvasPage() {
         <MiniMap zoomable pannable nodeColor={(node) => node.data?.color || '#ccc'} />
       </ReactFlow>
 
+      {currentUserRole !== 'viewer' && <EditingTools />}
       <CollaboratorCursorsLayer
         collaboratorCursors={collaboratorCursors}
         getScreenCursorPosition={getScreenCursorPosition}

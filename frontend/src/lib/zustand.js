@@ -1,3 +1,4 @@
+import { releaseFrame } from './canvasElements.js'
 import {create} from 'zustand'
 import { addEdge, applyNodeChanges, applyEdgeChanges } from '@xyflow/react'
 
@@ -67,7 +68,9 @@ export const useBoardStore = create((set,get) => ({
         if (!selectedNodeId) return;
         set({
             edges: get().edges.filter(edge => edge.source !== selectedNodeId && edge.target !== selectedNodeId),
-            nodes: nodes.filter((node) => node.id !== selectedNodeId),
+            nodes: nodes.find(node => node.id === selectedNodeId)?.type === 'frame'
+                ? releaseFrame(nodes, nodes.find(node => node.id === selectedNodeId))
+                : nodes.filter((node) => node.id !== selectedNodeId),
             selectedNodeId: null,
         });
     },

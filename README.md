@@ -56,7 +56,7 @@ The application combines an interactive canvas with real-time communication, aut
 - **Clerk** – authentication
 - **Tailwind CSS 4** – styling
 - **Axios** – HTTP requests
-- **html2canvas** – canvas image export
+- **html-to-image** – canvas image export
 
 ### Backend
 

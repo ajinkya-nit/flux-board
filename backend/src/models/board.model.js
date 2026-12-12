@@ -31,6 +31,15 @@ const nodeDataSchema = new Schema(
       default: "#fef08a", // Tailwind yellow-200
       enum: ["#fef08a", "#bfdbfe", "#bbf7d0", "#fbcfe8", "#e9d5ff"],  //restricts user from using any other color than these 5 options
     },
+    shape: String,
+    imageUrl: { type: String, match: /^https:\/\//i },
+    items: [{ _id: false, id: String, text: String, done: Boolean }],
+    points: [positionSchema],
+    ink: String,
+    weight: Number,
+    highlight: Boolean,
+    collapsed: Boolean,
+    expandedHeight: Number,
     comments: {
       type: [new Schema({
         id: { type: String, required: true },
@@ -63,8 +72,13 @@ const nodeSchema = new Schema(
     type: {
       type: String,
       default: "stickyNote",
-      enum: ["stickyNote", "shape", "image", "text"],
+      enum: ["stickyNote", "shape", "image", "text", "code", "checklist", "frame", "stroke"],
     },
+    parentId: String,
+    width: Number,
+    height: Number,
+    hidden: Boolean,
+    zIndex: Number,
     position: {
       type: positionSchema,
       required: true,

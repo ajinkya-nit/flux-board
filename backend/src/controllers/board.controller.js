@@ -152,6 +152,8 @@ export const createBoard = asyncHandler(async (req, res) => {
 
     const board = await Board.create({
         title: title.trim(),
+        nodes: req.body.nodes ?? [],
+        edges: req.body.edges ?? [],
         owner: user._id
     });
 

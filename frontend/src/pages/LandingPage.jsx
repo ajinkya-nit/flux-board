@@ -1,5 +1,5 @@
 
-import { useUser, SignInButton, SignUpButton } from "@clerk/react";
+import { useUser, SignUpButton } from "@clerk/react";
 import { useNavigate } from "react-router-dom";
 import LandingNavbar from "../components/landing-page-comp/LandingNavbar.jsx";
 import { NoteBoard } from "../components/NoteBoard.jsx";
@@ -37,7 +37,7 @@ function LandingPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => navigate("/dashboard")}
+                  onClick={() => navigate("/templates")}
                   className={secondaryButtonClass}
                 >
                   View Templates
@@ -54,15 +54,9 @@ function LandingPage() {
                     Start your first board
                   </button>
                 </SignUpButton>
-                <SignInButton
-                  mode="modal"
-                  forceRedirectUrl="/dashboard"
-                  signUpForceRedirectUrl="/dashboard"
-                >
-                  <button type="button" className={secondaryButtonClass}>
-                    View Templates
-                  </button>
-                </SignInButton>
+                <button type="button" onClick={() => navigate("/templates")} className={secondaryButtonClass}>
+                  View Templates
+                </button>
               </>
             )}
           </div>

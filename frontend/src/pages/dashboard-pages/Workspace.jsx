@@ -200,7 +200,7 @@ function Workspace() {
               owner={board.owner.name}
             />
           ))}
-          <BrowseTemplateCard onClick={handleCreateNewBoard} disabled={isCreating} />
+          <BrowseTemplateCard onClick={() => navigate("/templates")} disabled={isCreating} />
         </div>
       )}
     </div>

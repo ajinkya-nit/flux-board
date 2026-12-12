@@ -9,12 +9,15 @@ import { useUserSync } from "./hooks/useUserSync.js";
 import Activity from "./pages/dashboard-pages/Activity.jsx";
 import Requests from "./pages/dashboard-pages/Requests.jsx";
 
+import TemplatesPage from "./pages/TemplatesPage.jsx";
+
 function App() {
   useUserSync();
 
   return (
     <div className="App">
       <Routes>
+        <Route path="/templates" element={<TemplatesPage />} />
         <Route path="/" element={<LandingPage />} />
         <Route path="/dashboard" element={<Dashboard />}>
           <Route index element={<Workspace />} />
